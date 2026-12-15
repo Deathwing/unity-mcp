@@ -1,0 +1,92 @@
+name: MCP Registry
+
+on:
+  pull_request:
+    paths:
+      - server.json
+      - .github/workflows/publish-registry.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Only a manual run by this repository's owner on main can publish.
+# PRs check the public download and metadata without a publishing identity.
+env:
+  PUBLISHER_VERSION: v1.8.33
+  PUBLISHER_SHA256: 826bc9bcb14468966d32860c3009b1f47457ada2a07315d33e7a48efebb423d2
+
+jobs:
+  verify:
+    name: Verify the registry entry and desktop bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check release URL, digest and package versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(jq -er .version server.json)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          url="https://github.com/Deathwing/unity-mcp/releases/download/mcpb-$version/unity-mcp-$version.mcpb"
+          jq -e --arg url "$url" '
+            .name == "io.github.deathwing/unity-mcp" and
+            .repository.url == "https://github.com/Deathwing/unity-mcp" and
+            (.packages | length) == 1 and
+            .packages[0].registryType == "mcpb" and
+            .packages[0].transport.type == "stdio" and
+            .packages[0].identifier == $url and
+            (.packages[0].fileSha256 | test("^[a-f0-9]{64}$"))
+          ' server.json
+          curl -fsSL --retry 3 "$url" -o "$RUNNER_TEMP/bundle.mcpb"
+          cd "$RUNNER_TEMP"
+          printf '%s  bundle.mcpb\n' "$(jq -r '.packages[0].fileSha256' "$GITHUB_WORKSPACE/server.json")" | sha256sum -c -
+          for file in manifest.json package.json unity-plugin/package.json; do
+            unzip -p bundle.mcpb "$file" | jq -e --arg v "$version" '.version == $v'
+          done
+
+      - name: Validate server.json with the official publisher
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          curl -fsSL --retry 3 "https://github.com/modelcontextprotocol/registry/releases/download/$PUBLISHER_VERSION/$archive" -o "$RUNNER_TEMP/$archive"
+          echo "$PUBLISHER_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" mcp-publisher
+          "$RUNNER_TEMP/mcp-publisher" validate server.json
+
+  publish:
+    name: Publish the verified entry
+    needs: verify
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'Deathwing/unity-mcp' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: server.json
+          sparse-checkout-cone-mode: false
+
+      - name: Publish with GitHub Actions OIDC
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          curl -fsSL --retry 3 "https://github.com/modelcontextprotocol/registry/releases/download/$PUBLISHER_VERSION/$archive" -o "$RUNNER_TEMP/$archive"
+          echo "$PUBLISHER_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" mcp-publisher
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish

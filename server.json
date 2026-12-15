@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.deathwing/unity-mcp",
+  "title": "Unity MCP",
+  "description": "Edit Unity scenes, run playtests, compare screenshots and profile performance from an MCP client.",
+  "repository": {
+    "url": "https://github.com/Deathwing/unity-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://deathwing.github.io/unity-mcp/",
+  "version": "1.6.3",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/Deathwing/unity-mcp/releases/download/mcpb-1.6.3/unity-mcp-1.6.3.mcpb",
+      "fileSha256": "26c0b7b6a9aca60e88dfefd1fab233027439fe8ce6f4fbf7494cccd443adc477",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
