@@ -4,7 +4,7 @@
 
 unity-mcp is a Model Context Protocol (MCP) server that lets coding agents drive the Unity Editor: authoring scripts, scenes, prefabs, UI and assets, play-testing with simulated input, visual checks, profiling and tests. A Node.js server speaks MCP to the agent and forwards tool calls over a local TCP connection to a C# package that runs inside the editor.
 
-**Documentation:** [deathwing.github.io/unity-mcp](https://deathwing.github.io/unity-mcp/) has the install guide, the tool reference and the domain guides.
+[Quick start](#quick-start) · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.Deathwing%2Funity-mcp) · [OpenUPM](https://openupm.com/packages/com.mcp.unity-mcp/) · [Documentation](https://deathwing.github.io/unity-mcp/)
 
 This project is not affiliated with, sponsored by or endorsed by Unity Technologies. Unity is a trademark of Unity Technologies.
 
@@ -31,7 +31,7 @@ Play [Asterion and the Last Ferry](showcase/README.md#play-the-last-ferry) in Un
 
 ## Requirements
 
-- Node.js 20 or newer, with npm
+- Node.js 20 or newer. The desktop bundle includes its dependencies. The plugin and clone use npm.
 - Unity 2022.3 or newer; Unity 6 (6000.x) is recommended
 - Any MCP client. Twelve hosts are configured automatically, see [Supported hosts](#supported-hosts)
 
@@ -39,11 +39,13 @@ Platform limits: `unity_focus_editor`, `unity_player_firewall`, startup-dialog h
 
 ## Quick start
 
+Install **one server** in your MCP client and **one Unity package** in each project. Keep the two versions in sync.
+
 ### 1. Get the server
 
-unity-mcp is installed from this repository, as a Claude Code plugin or a clone. It is not published to npm; the npm package named `unity-mcp` is a different project.
+**Desktop bundle (MCPB).** Find `io.github.Deathwing/unity-mcp` in the [official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.Deathwing%2Funity-mcp) or [download the 1.6.3 bundle](https://github.com/Deathwing/unity-mcp/releases/download/mcpb-1.6.3/unity-mcp-1.6.3.mcpb). Open it in a client that supports MCPB, such as [Claude Desktop](docs/install.md#desktop-bundle-mcpb). If you run multiple Editors, set **Unity project directory** to the folder containing `Assets` and `Packages`. Continue with [OpenUPM](#2-add-the-unity-package).
 
-Claude Code:
+**Claude Code plugin**
 
 ```
 /plugin marketplace add Deathwing/unity-mcp
@@ -52,7 +54,7 @@ Claude Code:
 
 Start a new Claude Code session in the Unity project folder, then continue with step 2. If you stay in the current session, run `/reload-plugins --force` to load the server.
 
-Any other MCP client: clone the repository and register the launcher as a stdio server.
+**Clone for any stdio client.** Clone the repository and register the launcher. The npm package named `unity-mcp` belongs to a different project.
 
 ```bash
 git clone https://github.com/Deathwing/unity-mcp
@@ -69,31 +71,33 @@ git clone https://github.com/Deathwing/unity-mcp
 }
 ```
 
-The launcher installs the npm dependencies on its first run and reports that on stderr. The key that holds the server list differs per host (VS Code uses `servers`, Zed `context_servers`, Codex a TOML `mcp_servers` table). Once the server runs, step 2 writes the project's config file in the right shape for your host. [docs/install.md](docs/install.md) has the per-host details.
+The launcher installs npm dependencies on its first run. See the [host configuration guide](docs/install.md#manual-mcp-config-per-host) for VS Code, Zed, Codex and other clients that use a different config format.
 
 ### 2. Add the Unity package
 
-Ask your agent to call `unity_install_package` with `projectPath` set to your Unity project. The tool is outside the default tool list, so the agent runs it through `unity_call`. For example:
+**OpenUPM** works with any server above. From the Unity project root, run the following command with Node.js 22.9+ and npm, or [use Unity's Package Manager](docs/install.md#openupm).
+
+```bash
+npx openupm-cli add com.mcp.unity-mcp@1.6.3
+```
+
+This adds the [Unity package](https://openupm.com/packages/com.mcp.unity-mcp/) and its scoped registry to `Packages/manifest.json`. Continue to [step 3](#3-check-the-connection).
+
+**Agent setup** is an alternative for plugin and clone users who want host configuration and the agent skill installed together. Ask your agent to run the following request with your project path.
 
 ```
 Call unity_install_package through unity_call with projectPath "C:/Projects/SpaceGame".
 ```
 
-It adds the package `com.mcp.unity-mcp` to `Packages/manifest.json`, writes the MCP config of the host you are using and installs the agent skill. `dryRun: true` previews every change. By default the manifest references the package inside the server's folder with a relative `file:` path, or an absolute one when the project is on another drive. `source: "github"` writes the git URL pinned to the server's release tag instead. Claude Code plugin users get that pinned git URL by default. Running the tool again without `source` keeps an existing git URL install.
+Use `dryRun: true` to preview changes. For a fresh install, a clone uses a local `file:` path and the Claude Code plugin uses a pinned Git URL. Omitting `source` preserves an existing OpenUPM, Git or embedded install.
 
-To add the package by hand, open Unity's Package Manager, choose **+ > Install package from git URL** (Unity 6; **Add package from git URL** in Unity 2022.3) and enter:
-
-```
-https://github.com/Deathwing/unity-mcp.git?path=unity-plugin
-```
-
-Without a tag, Unity installs the latest commit of the default branch. To pin a release, add its tag:
+**Git URL** is another option. In Unity's Package Manager, choose **+ > Install package from git URL** (**Add package from git URL** in Unity 2022.3) and paste the pinned URL.
 
 ```
 https://github.com/Deathwing/unity-mcp.git?path=unity-plugin#v1.6.3
 ```
 
-Unity fetches git packages with the `git` command, so a git URL install needs Git installed and on `PATH`.
+Unity needs Git on `PATH` for this option. Omit the tag to install the latest commit on the default branch.
 
 ### 3. Check the connection
 

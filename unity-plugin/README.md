@@ -11,7 +11,19 @@ This package opens a TCP listener on `127.0.0.1` inside the Editor and runs the 
 
 ## Install
 
-In the Package Manager choose **+ > Install package from git URL** (Unity 6; **Add package from git URL** in Unity 2022.3) and enter:
+First set up the server in your MCP client. The [official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.Deathwing%2Funity-mcp) lists the desktop bundle. The [install guide](https://deathwing.github.io/unity-mcp/docs/install) also covers Claude Code and other stdio clients.
+
+### OpenUPM
+
+From the Unity project root, add [Unity MCP](https://openupm.com/packages/com.mcp.unity-mcp/) with the OpenUPM CLI, or [configure the scoped registry in Unity](https://deathwing.github.io/unity-mcp/docs/install#openupm).
+
+```bash
+npx openupm-cli add com.mcp.unity-mcp@1.6.3
+```
+
+### Git URL
+
+In the Package Manager choose **+ > Install package from git URL** (**Add package from git URL** in Unity 2022.3) and paste the URL below.
 
 ```
 https://github.com/Deathwing/unity-mcp.git?path=unity-plugin

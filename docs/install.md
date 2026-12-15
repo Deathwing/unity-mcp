@@ -1,19 +1,25 @@
 # Installation
 
-This page covers getting the server, adding the Unity package to a project, registering the server with each MCP host by hand, the optional shared HTTP endpoint, working with several editors, the connection limit, the Claude Code UI mod, and updating or removing unity-mcp.
+Install the server once in your MCP client and add the matching Unity package to each project. For a desktop client that supports MCPB, start with the [desktop bundle](#desktop-bundle-mcpb) and pair it with [OpenUPM](#openupm). For Claude Code, use the [plugin](#claude-code-plugin). Any stdio client can use a [clone](#clone).
 
 ## Requirements
 
-- Node.js 20 or newer, with npm
+- Node.js 20 or newer. A compatible runtime supplied by your client works for the bundle. The plugin and clone also need npm.
 - Unity 2022.3 or newer. Unity 6 (6000.x) is recommended.
 - An MCP client. Twelve hosts are configured automatically (see [Manual MCP config per host](#manual-mcp-config-per-host)); any other client works with the stdio command below.
 - Git on `PATH`, for the git URL route (`source: "github"`, or a git URL in the Package Manager). Unity runs Git to fetch the package.
 
 ## 1. Get the server
 
-The server is TypeScript that runs through `tsx`. There is no build step.
+Choose one method per client to avoid running a second server. The npm package named `unity-mcp` belongs to a different project.
 
-unity-mcp is installed from this repository, as the Claude Code plugin or as a clone. It is not published to npm; the npm package named `unity-mcp` is a different project.
+### Desktop bundle (MCPB)
+
+The [official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.Deathwing%2Funity-mcp) lists this server as `io.github.Deathwing/unity-mcp`. The [1.6.3 desktop release](https://github.com/Deathwing/unity-mcp/releases/tag/mcpb-1.6.3) includes the bundle and its checksum. The bundle contains the server and its Node dependencies for Windows, macOS and Linux on x64 and arm64.
+
+1. [Download unity-mcp-1.6.3.mcpb](https://github.com/Deathwing/unity-mcp/releases/download/mcpb-1.6.3/unity-mcp-1.6.3.mcpb) and import it in an MCPB-compatible client. In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop), open **Settings → Desktop app**, select **Manage** next to **Extensions**, then **Advanced settings → Install Extension**.
+2. If you have several Editors open, set **Unity project directory** to the project root containing `Assets` and `Packages`. This sets `UNITY_PROJECT_PATH` for the server.
+3. Add the Editor package through [OpenUPM](#openupm) or a [Git URL](#git-url). Both keep the project independent of the client's extension folder. The client already starts the server, so skip manual MCP registration.
 
 ### Claude Code plugin
 
@@ -48,7 +54,7 @@ node /absolute/path/to/unity-mcp/bin/launch.cjs
 
 ### What the launcher does
 
-`bin/launch.cjs` has no dependencies of its own. On its first run it runs `npm install --include=dev` in the server folder and reports that on stderr; stdout is reserved for MCP messages. On later starts it checks every declared runtime dependency and the tsx launcher. If an update added a missing package, it runs the install again. It then starts `src/server.ts` and passes the host's working directory on, so the server can tell which Unity project the session belongs to.
+`bin/launch.cjs` checks the runtime dependencies and the `tsx` launcher at startup. If any are missing, as on the first run from a clone, it runs `npm install --include=dev` in the server folder. It reports progress on stderr and reserves stdout for MCP messages. It then starts `src/server.ts` and passes the host's working directory on, so the server can tell which Unity project the session belongs to.
 
 | Launcher argument | Effect |
 |---|---|
@@ -59,7 +65,29 @@ node /absolute/path/to/unity-mcp/bin/launch.cjs
 
 `bin/cli.cjs` is a second launcher for the out-of-band command line (`list`, `call`, `doctor`, `editors`, `skill`). It reaches the editor without an MCP client. If a runtime dependency is missing, it exits with code 82 and identifies the missing file. Run `npm install --include=dev` in the server folder or start the server launcher to install it. See [troubleshooting.md](troubleshooting.md#when-a-client-hides-tools).
 
-## 2. Add the Unity package: `unity_install_package`
+## 2. Add the Unity package
+
+Choose [OpenUPM](#openupm), [agent setup](#agent-setup) or a [Git URL](#git-url). Once Unity finishes compiling, ask your agent to run `unity_get_status`. Check that `bridgeConnected` is `true`, `connectedEditor.project` identifies your project and `pluginVersion` matches the server version. Run `unity_doctor` if the Editor does not connect.
+
+### OpenUPM
+
+The [OpenUPM package](https://openupm.com/packages/com.mcp.unity-mcp/) installs the Editor bridge. From the project root, run the following command with npm and Node.js 22.9+ or 20.17–20.x.
+
+```bash
+npx openupm-cli add com.mcp.unity-mcp@1.6.3
+```
+
+If you already have the [OpenUPM CLI](https://github.com/openupm/openupm-cli#add-packages), use `openupm add com.mcp.unity-mcp@1.6.3`. Both commands add the registry scope and pin the package in `Packages/manifest.json`.
+
+**Using Unity's Package Manager without the CLI**
+
+1. Open **Edit → Project Settings → Package Manager → Scoped Registries**. Select the registry for `https://package.openupm.com` if it exists. Otherwise add a registry named `OpenUPM` with that URL.
+2. Add `com.mcp.unity-mcp` to **Scope(s)** and keep the existing scopes. Select **Save** for a new registry or **Apply** for an existing one.
+3. In the Package Manager window, open **+** and choose **Install package by name** (**Add package by name** in Unity 2022.3). Enter `com.mcp.unity-mcp` as the name and `1.6.3` as the version.
+
+For a shared project, commit `Packages/manifest.json` and `Packages/packages-lock.json` after Unity resolves the package. If you also use the agent setup below, omit `source` to keep the registry pin.
+
+### Agent setup
 
 Ask your agent to call `unity_install_package` with `projectPath` set to the Unity project, for example `C:/Projects/SpaceGame`. The tool is outside the default tool list, so the agent runs it through `unity_call`. One call does three things:
 
@@ -67,7 +95,7 @@ Ask your agent to call `unity_install_package` with `projectPath` set to the Uni
 2. Writes the MCP config entry for each selected host.
 3. Installs the agent skill in each selected host's format, and the `UnityWorker` agent file where the host needs one.
 
-Then open the project in Unity and wait for the package import and script compilation. `unity_get_status` reports `bridgeConnected: true` once the editor is reachable.
+Set `dryRun: true` to preview these changes. If a desktop bundle already registers the server, use `configureWorkspaceMcp: false` to avoid a second entry.
 
 | Parameter | Default | Meaning |
 |---|---|---|
@@ -373,6 +401,8 @@ The mod is active only when the working directory is inside a Unity project, or 
 
 | Install | Update |
 |---|---|
+| MCPB desktop bundle | Import the updated `.mcpb` in your client's extension settings and check **Unity project directory** |
+| Unity package from OpenUPM | Choose the matching version in Package Manager, or run `npx openupm-cli add com.mcp.unity-mcp@<version>` from the project root, replacing `<version>` with the server version |
 | Claude Code plugin | `claude plugin update unity-mcp@unity-mcp` in a shell, or open the plugin on the Installed tab of `/plugin` and select "Update now" |
 | Clone | `git pull`. The launcher installs dependencies only when they are missing, so run `npm install --include=dev` in the server folder when a new version changes them |
 | Unity package, `source: "local"`, from a clone | Nothing to do: the project references the clone's `unity-plugin` folder, and the editor imports the new files |
@@ -386,9 +416,10 @@ After a server update, restart the MCP client so it starts the new server. Until
 
 | What | How |
 |---|---|
+| MCPB desktop bundle | Remove Unity MCP from the client's extension settings |
 | Claude Code plugin | `/plugin uninstall unity-mcp@unity-mcp` |
 | UI mod | `/plugin uninstall unity-mcp-ui@unity-mcp`, or `npm run setup:claude-ui -- --uninstall` |
 | MCP config | Remove the `unity-mcp` entry from the host's config file. For machine-wide files the original is still next to the file as `<file>.unity-mcp.bak` |
-| Unity package | Remove `com.mcp.unity-mcp` from `Packages/manifest.json`, or remove it in the Package Manager |
+| Unity package | Remove `com.mcp.unity-mcp` in Package Manager or from `Packages/manifest.json`. For OpenUPM, remove its package scope if unused and keep any scopes needed by other packages |
 | Agent skill | Delete the skill folder or file listed for your host in the table above |
 | Clone | Delete the folder |
