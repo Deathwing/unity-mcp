@@ -1,0 +1,25 @@
+{
+  "name": "com.mcp.unity-mcp",
+  "displayName": "Unity MCP",
+  "version": "1.6.3",
+  "unity": "2022.3",
+  "description": "Unity Editor bridge for Model Context Protocol (MCP) coding agents: authoring, play-testing with simulated input, visual regression, profiling and memory analysis, tools and resources.",
+  "keywords": [
+    "unity",
+    "mcp",
+    "copilot",
+    "editor",
+    "model-context-protocol",
+    "ai",
+    "agent",
+    "claude"
+  ],
+  "author": {
+    "name": "Deathwing",
+    "url": "https://github.com/Deathwing"
+  },
+  "license": "MIT",
+  "documentationUrl": "https://deathwing.github.io/unity-mcp/",
+  "changelogUrl": "https://deathwing.github.io/unity-mcp/changelog",
+  "licensesUrl": "https://github.com/Deathwing/unity-mcp/blob/main/LICENSE"
+}

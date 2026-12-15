@@ -1,0 +1,29 @@
+{
+  "name": "unity-mcp",
+  "description": "unity-mcp, a Unity Editor bridge for coding agents, and unity-mcp-ui, its optional Claude Code UI mod.",
+  "owner": {
+    "name": "Deathwing",
+    "url": "https://github.com/Deathwing"
+  },
+  "plugins": [
+    {
+      "name": "unity-mcp",
+      "source": {
+        "source": "github",
+        "repo": "Deathwing/unity-mcp",
+        "ref": "v1.6.3"
+      },
+      "description": "Reliable Unity Editor bridge for coding agents: authoring (scripts, scenes, prefabs, UI, URP, terrain), play-testing with simulated input, visual regression, profiling and memory analysis, console and tests — works while the editor is unfocused and answers modal dialogs."
+    },
+    {
+      "name": "unity-mcp-ui",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/Deathwing/unity-mcp.git",
+        "path": "claude-ui",
+        "ref": "v1.6.3"
+      },
+      "description": "Unity editor state in the Claude Code UI: a row above the prompt while the editor compiles, reloads, plays or waits on a dialog, a /unity-pane with editors and detached jobs, toasts, and a one-line state hint per prompt — read from the editor's port files, no tool calls."
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "start": "plateau",
+  "input": "controller",
+  "minWindowMs": 250,
+  "reducedMotion": true,
+  "nodes": [
+    {
+      "id": "plateau",
+      "choices": [
+        {
+          "to": "plateau",
+          "forbid": [
+            "amber"
+          ],
+          "grant": [
+            "amber"
+          ]
+        },
+        {
+          "to": "plateau",
+          "forbid": [
+            "jade"
+          ],
+          "grant": [
+            "jade"
+          ]
+        },
+        {
+          "to": "plateau",
+          "forbid": [
+            "frost"
+          ],
+          "grant": [
+            "frost"
+          ]
+        },
+        {
+          "to": "portal",
+          "require": [
+            "amber",
+            "jade",
+            "frost"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "portal",
+      "terminal": true
+    }
+  ]
+}

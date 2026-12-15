@@ -1,0 +1,7 @@
+{
+  "name": "unity-mcp-ui",
+  "version": "1.6.3",
+  "description": "Unity editor state in the Claude Code UI: a band above the prompt, a pane with editors, detached jobs and recent state changes, toasts, a one-line state hint per prompt, and an ask before hand-editing Unity YAML while an editor is open",
+  "author": { "name": "Deathwing" },
+  "types": "./types/index.d.ts"
+}

@@ -1,0 +1,39 @@
+{
+  "start": "plateau",
+  "nodes": [
+    {
+      "id": "plateau",
+      "choices": [
+        {
+          "to": "landing",
+          "grant": [
+            "frost"
+          ]
+        },
+        {
+          "to": "landing",
+          "grant": [
+            "frost",
+            "key"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "landing",
+      "choices": [
+        {
+          "to": "portal",
+          "require": [
+            "key",
+            "frost"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "portal",
+      "terminal": true
+    }
+  ]
+}

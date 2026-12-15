@@ -1,0 +1,16 @@
+{
+  "id": "observatory", "revision": 1, "deadline": 6,
+  "facts": [
+    {"id":"lens","choices":["case","keeper","mount"],"initial":"case"},
+    {"id":"shutter","choices":["closed","open"],"initial":"closed"},
+    {"id":"image","choices":["blank","recorded"],"initial":"blank"}
+  ],
+  "actions": [
+    {"id":"sign_out","label":"Sign out the objective lens","actor":"keeper","ticks":1,"risk":0,"requires":[{"key":"lens","value":"case"}],"changes":[{"key":"lens","value":"keeper"}]},
+    {"id":"mount","label":"Mount the signed-out lens","actor":"optician","ticks":1,"risk":0,"requires":[{"key":"lens","value":"keeper"}],"changes":[{"key":"lens","value":"mount"}]},
+    {"id":"open_dome","label":"Open the dome shutter","actor":"operator","ticks":1,"risk":0,"requires":[{"key":"shutter","value":"closed"}],"changes":[{"key":"shutter","value":"open"}]},
+    {"id":"expose","label":"Record the observation","actor":"operator","ticks":1,"risk":0,"requires":[{"key":"lens","value":"mount"},{"key":"shutter","value":"open"}],"changes":[{"key":"image","value":"recorded"}]}
+  ],
+  "forbidden":[{"id":"no_lens","when":[{"key":"lens","value":"case"},{"key":"image","value":"recorded"}]}],
+  "goal":[{"key":"image","value":"recorded"}]
+}

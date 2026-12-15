@@ -1,0 +1,6 @@
+{
+  "checks": [
+    { "id": "Art.MaterialTests.Surface", "kind": "edit", "sources": ["Assets/Bridge.mat"] },
+    { "id": "Art.TitleTests.Background", "kind": "edit", "sources": ["Assets/Title.unity"] }
+  ]
+}

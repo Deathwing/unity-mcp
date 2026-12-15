@@ -1,0 +1,9 @@
+{
+  "status": "completed",
+  "mode": "edit",
+  "summary": { "total": 2, "passed": 1, "failed": 1, "skipped": 0, "inconclusive": 0 },
+  "results": [
+    { "fullName": "Art.MaterialTests.Surface", "status": "Passed", "durationMs": 12 },
+    { "fullName": "Art.TitleTests.Background", "status": "Failed", "message": "Unexpected tint." }
+  ]
+}

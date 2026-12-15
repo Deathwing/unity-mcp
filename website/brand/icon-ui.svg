@@ -1,0 +1,19 @@
+<!-- Master of claude-ui/.claude-plugin/icon.png, the unity-mcp-ui plugin icon, rendered at 1024 x 1024. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3039"/><stop offset="0.62" stop-color="#1a1d23"/><stop offset="1" stop-color="#22262e"/></linearGradient>
+    <linearGradient id="lip" x1="0" y1="0" x2="0" y2="240" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0.16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <clipPath id="clip"><rect width="1024" height="1024" rx="240"/></clipPath>
+    <linearGradient id="lipb" x1="0" y1="1024" x2="0" y2="784" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0.15"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.08"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.06"/><stop offset="1" stop-color="#fff" stop-opacity="0.08"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="240" fill="url(#tile)"/>
+  <path d="M240 0H784A240 240 0 0 1 1024 240V784A240 240 0 0 1 784 1024H240A240 240 0 0 1 0 784V240A240 240 0 0 1 240 0ZM240 12H784A240 240 0 0 1 1024 252V796A240 240 0 0 1 784 1036H240A240 240 0 0 1 0 796V252A240 240 0 0 1 240 12Z" fill="url(#lip)" fill-rule="evenodd" clip-path="url(#clip)"/>
+  <path d="M240 0H784A240 240 0 0 1 1024 240V784A240 240 0 0 1 784 1024H240A240 240 0 0 1 0 784V240A240 240 0 0 1 240 0ZM240 -12H784A240 240 0 0 1 1024 228V772A240 240 0 0 1 784 1012H240A240 240 0 0 1 0 772V228A240 240 0 0 1 240 -12Z" fill="url(#lipb)" fill-rule="evenodd" clip-path="url(#clip)"/>
+  <rect x="2" y="2" width="1020" height="1020" rx="238" fill="none" stroke="url(#edge)" stroke-width="4"/>
+  <g fill="#e7eaee"><path d="M336 192A32 32 0 0 1 336 256H304A16 16 0 0 0 288 272V560A16 16 0 0 0 304 576H336A32 32 0 0 1 336 640H272A48 48 0 0 1 224 592V240A48 48 0 0 1 272 192Z"/><path d="M336 192A32 32 0 0 1 336 256H304A16 16 0 0 0 288 272V560A16 16 0 0 0 304 576H336A32 32 0 0 1 336 640H272A48 48 0 0 1 224 592V240A48 48 0 0 1 272 192Z" transform="matrix(-1 0 0 1 1024 0)"/></g>
+  <path d="M477.02 315.67L602.95 388.28A32 32 0 0 1 602.95 443.72L477.02 516.33A32 32 0 0 1 429.03 488.61L429.03 343.39A32 32 0 0 1 477.02 315.67Z" fill="#ff8a4c"/>
+  <rect x="224" y="704" width="576" height="128" rx="64" fill="#e7eaee" fill-opacity="0.17"/>
+  <circle cx="288" cy="768" r="34" fill="#5fd39a"/>
+  <rect x="364" y="750" width="232" height="36" rx="18" fill="#e7eaee" fill-opacity="0.6"/>
+</svg>

@@ -1,0 +1,31 @@
+{
+  "buttonIds": ["42:2"],
+  "figma": {
+    "nodes": {
+      "42:1": {
+        "document": {
+          "id": "42:1", "name": "Menu", "type": "FRAME",
+          "absoluteBoundingBox": { "x": -240, "y": 120, "width": 384, "height": 200 },
+          "clipsContent": true,
+          "fills": [],
+          "children": [
+            {
+              "id": "42:2", "name": "Resume", "type": "FRAME",
+              "absoluteBoundingBox": { "x": -208, "y": 216, "width": 320, "height": 72 },
+              "fills": [{ "type": "SOLID", "color": { "r": 0.5, "g": 0.8, "b": 0.7, "a": 1 } }],
+              "children": [
+                {
+                  "id": "42:3", "name": "Caption", "type": "TEXT",
+                  "absoluteBoundingBox": { "x": -204, "y": 218, "width": 312, "height": 68 },
+                  "characters": "Continue",
+                  "style": { "fontSize": 24, "textAlignHorizontal": "CENTER", "textAlignVertical": "CENTER" },
+                  "fills": [{ "type": "SOLID", "color": { "r": 0, "g": 0, "b": 0, "a": 1 } }]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

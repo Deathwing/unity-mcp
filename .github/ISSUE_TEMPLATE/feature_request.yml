@@ -1,0 +1,29 @@
+name: Feature request
+description: Propose a new tool, a new action, or a change to existing behaviour.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem first, then the change you propose. Questions and setup help belong in [Discussions](https://github.com/Deathwing/unity-mcp/discussions).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what stops you today? Name the tools you tried and the Unity version and packages involved.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: The tool, action or behaviour you would like, with an example call and the answer you expect.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Workarounds you use now (for example `unity_run_command`), and other designs you considered.
+    validations:
+      required: false

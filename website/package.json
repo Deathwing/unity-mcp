@@ -1,0 +1,21 @@
+{
+  "name": "unity-mcp-website",
+  "private": true,
+  "type": "module",
+  "description": "Documentation site for unity-mcp, built from the Markdown in this repository",
+  "scripts": {
+    "sync": "node scripts/sync-content.mjs",
+    "dev": "node scripts/sync-content.mjs && vitepress dev",
+    "build": "node scripts/sync-content.mjs && vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "vitepress": "^1.6.4"
+  },
+  "overrides": {
+    "vite": "^6.4.6"
+  }
+}

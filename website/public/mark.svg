@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="unity-mcp">
+  <defs><linearGradient id="t" x2="0" y2="1"><stop offset="0" stop-color="#2b3039"/><stop offset=".62" stop-color="#1a1d23"/><stop offset="1" stop-color="#22262e"/></linearGradient></defs>
+  <rect width="32" height="32" rx="7.5" fill="url(#t)"/>
+  <path fill="#e7eaee" d="M10 8a1 1 0 0 1 0 2H8.5a.5.5 0 0 0-.5.5v11a.5.5 0 0 0 .5.5H10a1 1 0 0 1 0 2H7.5A1.5 1.5 0 0 1 6 22.5v-13A1.5 1.5 0 0 1 7.5 8zm12 0a1 1 0 0 0 0 2h1.5a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5H22a1 1 0 0 0 0 2h2.5a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 24.5 8z"/>
+  <path fill="#ff8a4c" d="M13.5 11.36l6.59 3.77a1 1 0 0 1 0 1.74l-6.59 3.77a1 1 0 0 1-1.5-.87v-7.54a1 1 0 0 1 1.5-.87z"/>
+</svg>

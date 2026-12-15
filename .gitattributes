@@ -1,0 +1,8 @@
+# Git detects text files and stores them with LF line endings. It also checks
+# them out, and git archive writes them, with LF on every platform whatever
+# core.autocrlf says, so a clone, an archive, the Claude Code plugin and a git
+# URL install hold the exact bytes of the release tag. Mark each binary type
+# here when the first file of that type is added.
+* text=auto eol=lf
+*.png binary
+showcase/Assets/Art/Island[[:space:]]geometry.asset binary

@@ -1,0 +1,5 @@
+{
+  "name": "NorthRidge.Observatory.Tests", "includePlatforms": ["Editor"],
+  "references": ["NorthRidge.Observatory.Editor", "UnityMCP", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "overrideReferences": true, "precompiledReferences": ["nunit.framework.dll"], "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

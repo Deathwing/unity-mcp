@@ -1,0 +1,13 @@
+node_modules/
+dist/
+artifacts/
+.DS_Store
+Thumbs.db
+*.zip
+*.tgz
+*.log
+.env
+.claude/settings.local.json
+.claude/worktrees/
+.vscode/
+.idea/

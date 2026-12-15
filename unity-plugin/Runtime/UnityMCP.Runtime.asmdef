@@ -1,0 +1,60 @@
+{
+    "name": "UnityMCP.Runtime",
+    "rootNamespace": "UnityMCP.Runtime",
+    "references": [
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UNITY_EDITOR || DEBUG || UNITY_INCLUDE_INSTRUMENTATION || UNITY_ENABLE_CHECKS"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.modules.animation",
+            "expression": "",
+            "define": "UNITY_MCP_FLIGHT_ANIMATION"
+        },
+        {
+            "name": "com.unity.modules.physics",
+            "expression": "",
+            "define": "UNITY_MCP_INSPECT_PHYSICS"
+        },
+        {
+            "name": "com.unity.modules.physics2d",
+            "expression": "",
+            "define": "UNITY_MCP_INSPECT_PHYSICS2D"
+        },
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.7.0",
+            "define": "UNITY_MCP_HAS_INPUTSYSTEM"
+        },
+        {
+            "name": "com.unity.ugui",
+            "expression": "1.0.0",
+            "define": "UNITY_MCP_HAS_UGUI"
+        },
+        {
+            "name": "com.unity.modules.uielements",
+            "expression": "",
+            "define": "UNITY_MCP_HAS_UITK"
+        },
+        {
+            "name": "com.unity.modules.screencapture",
+            "expression": "",
+            "define": "UNITY_MCP_HAS_SCREENCAPTURE"
+        },
+        {
+            "name": "com.unity.modules.imageconversion",
+            "expression": "",
+            "define": "UNITY_MCP_HAS_IMAGECONVERSION"
+        }
+    ],
+    "noEngineReferences": false
+}

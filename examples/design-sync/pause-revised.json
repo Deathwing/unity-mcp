@@ -1,0 +1,9 @@
+{
+  "layers": [
+    {"key":"menu","name":"PauseMenu","kind":"frame","x":40,"y":64,"width":480,"height":248},
+    {"key":"bg","parent":"menu","kind":"image","x":0,"y":0,"width":480,"height":248,"color":"#142139"},
+    {"key":"title","parent":"menu","kind":"text","x":32,"y":28,"width":416,"height":48,"text":"Paused","fontSize":32,"color":"#FAF8EF"},
+    {"key":"42:1","name":"Continue","parent":"menu","kind":"button","x":64,"y":112,"width":352,"height":76,"color":"#BDDF8F"},
+    {"key":"resume_label","parent":"42:1","kind":"text","x":12,"y":4,"width":328,"height":68,"text":"Continue","fontSize":24,"color":"#0E2F31"}
+  ]
+}

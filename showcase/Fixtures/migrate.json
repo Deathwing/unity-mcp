@@ -1,0 +1,20 @@
+{
+  "source": "Fixtures/save-v1.json",
+  "target": 2,
+  "required": {
+    "prisms": "number",
+    "portalOpen": "boolean"
+  },
+  "steps": [
+    {
+      "from": 1,
+      "to": 2,
+      "rename": {
+        "gems": "prisms"
+      },
+      "defaults": {
+        "portalOpen": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "start": "hud",
+  "pages": [
+    {"id":"hud","title":"The Last Ferry","controls":[{"id":"map","label":"Chart","to":"map"},{"id":"pause","label":"Pause","to":"pause"}]},
+    {"id":"map","title":"Harbor chart","controls":[{"id":"back","label":"Return","command":"back"}]},
+    {"id":"pause","title":"On hold","controls":[{"id":"resume","label":"Resume crossing","to":"hud"},{"id":"slots","label":"Save & load","to":"slots"},{"id":"settings","label":"Settings","to":"settings"},{"id":"map","label":"Harbor chart","to":"map"}]},
+    {"id":"slots","title":"Captain’s log","controls":[{"id":"back","label":"Return","command":"back"}]},
+    {"id":"settings","title":"Bridge settings","controls":[{"id":"type","label":"Text size","command":"text_size"},{"id":"back","label":"Return","command":"back"}]},
+    {"id":"ending","title":"Safe harbor","controls":[{"id":"restart","label":"Sail again","command":"restart"},{"id":"slots","label":"Captain’s log","to":"slots"}]}
+  ]
+}

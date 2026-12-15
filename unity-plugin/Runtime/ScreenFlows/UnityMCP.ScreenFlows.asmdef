@@ -1,0 +1,9 @@
+{
+  "name": "UnityMCP.ScreenFlows",
+  "rootNamespace": "UnityMCP.ScreenFlows",
+  "autoReferenced": true,
+  "defineConstraints": ["UNITY_MCP_HAS_UITK"],
+  "versionDefines": [
+    {"name": "com.unity.modules.uielements", "expression": "", "define": "UNITY_MCP_HAS_UITK"}
+  ]
+}

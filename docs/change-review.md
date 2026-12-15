@@ -1,0 +1,23 @@
+# Review saved project changes
+
+Use `unity_change_review` before an authoring task to capture the files already on disk, including untracked files and existing uncommitted edits. A checkpoint belongs to its project and survives a server restart. Save any Editor changes you want included before starting. The tool reads the filesystem and has no access to unsaved scenes, prefabs or inspectors.
+
+1. Call `{"action":"start"}` and retain the returned `checkpoint`. The default covers `Assets`, embedded packages and manifests under `Packages`, and `ProjectSettings`. For larger projects, pass explicit file or directory `paths`, for example `["Assets/Scenes","Assets/Scripts","ProjectSettings"]`. Paths can include files you intend to create.
+2. After editing and saving, call `{"action":"review","checkpoint":"<id>"}`. Each page lists up to 100 added, removed or modified files with SHA-256 revisions. Pass `nextOffset` as `offset` for the next page. Text-serialized Unity files up to 1 MiB show changes to distinct inline file ID and GUID references, including up to 20 examples per side.
+3. Preview the exact files to restore with `{"action":"preview","checkpoint":"<id>","paths":["Assets/Scenes/Game.unity"]}`. Inspect the expanded selection and revisions. The tool includes changed asset metadata, and guards the unchanged partner too. Folder and orphan metadata require manual review.
+4. Save or discard pending Editor edits, pause other writers and call `rollback` with the same checkpoint and paths plus the preview's `approve` token. Rollback acquires an exclusive Editor reservation, checks for dirty scenes and pauses automatic imports until it releases the reservation. It rechecks current bytes, restores only the approved selection and verifies the result. Review again to see what remains.
+5. Call `close` with the checkpoint ID when you are ready to discard that baseline. Recovery copies remain available.
+
+## Limits and recovery
+
+Checkpoint creation streams saved files to disk in chunks of up to 512 KiB. Reviews stream current files to compare their hashes and read reference evidence only for the displayed page. Each scan accepts 20,000 entries and 16 GiB of file contents. A checkpoint needs free disk space for the selected contents. Rollback also needs space for copies of the selected current and checkpoint revisions. For a larger project, start with explicit paths such as `["Assets/Scripts","Assets/Scenes/Title.unity","ProjectSettings"]` to omit unrelated textures, audio and models. Symlinks, junctions and hard-linked files in scope are refused. Directories are traversed for files. Empty directories, file modes, external packages, and Git metadata are outside the snapshot. Pause concurrent writers for a consistent multi-file baseline.
+
+Each project can retain four checkpoints and eight recovery directories under `Library/McpChangeReview`. Move recovery directories to an archive after checking the result to free slots. Copy any needed evidence before clearing Unity's Library.
+
+A rollback saves a manifest with the checkpoint ID, paths and SHA-256 revisions. Each numbered `current-N` file contains the bytes before rollback and `checkpoint-N` contains the desired bytes. A null hash means the file was absent. The project and recovery directory must support hard links on the same filesystem. Allow room for the backups and a staged copy of each replacement.
+
+The tool verifies the reservation before changing each file. If an operation fails, it automatically reverses completed steps in reverse order. A replacement must still have its staged file identity and SHA-256 revision before recovery can remove it. Another writer's edits remain on disk. The error includes any unresolved paths and the recovery directory.
+
+If the server exits unexpectedly, keep the checkpoint open. Once the original Editor reservation expires, call `{"action":"recover","checkpoint":"<id>","recovery":"rollback-Ab12Cd"}` using the directory name under `Library/McpChangeReview`. The tool acquires a fresh reservation. It can reclaim the previous local lock only when the operating system confirms that its process has exited. A live or reused process ID, an unrecognized owner or an inaccessible lock needs inspection.
+
+The tool reads the saved intents and returns `recovered`, `returned` and `conflicts`. Inspect any conflicting path and its numbered backups before editing. The `committed` and `reverted` markers identify terminal transactions. Older recovery directories without a checkpoint ID require manual inspection. An interrupted checkpoint without a manifest can be archived manually.

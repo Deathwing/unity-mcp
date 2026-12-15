@@ -1,0 +1,94 @@
+name: Bug report
+description: Something in unity-mcp does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug.
+
+        - Security problem? Do not file it here. Follow [SECURITY.md](https://github.com/Deathwing/unity-mcp/blob/main/SECURITY.md).
+        - Question or setup help? Use [Discussions](https://github.com/Deathwing/unity-mcp/discussions).
+
+        Remove private data (project paths, user names, tokens) from everything you paste.
+  - type: input
+    id: server-version
+    attributes:
+      label: unity-mcp server version
+      description: The `version` field in the server's `package.json`.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: package-version
+    attributes:
+      label: Unity package version
+      description: Version of `com.mcp.unity-mcp` in the Package Manager, or `pluginVersion` in the answer of `unity_get_status`.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: unity-version
+    attributes:
+      label: Unity version
+      placeholder: "6000.0.84f1"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      description: Name and version. For macOS, say whether it is Apple silicon or Intel.
+      placeholder: "Windows 11 24H2 / macOS 15.2 (Apple silicon) / Ubuntu 24.04"
+    validations:
+      required: true
+  - type: input
+    id: mcp-client
+    attributes:
+      label: MCP client
+      description: The client that starts unity-mcp, with its version.
+      placeholder: "Claude Code 2.1.346 / VS Code with Copilot / Cursor / Codex"
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: unity_doctor output
+      description: Ask your agent to call `unity_doctor`, or run `node <folder>/bin/cli.cjs doctor` in a terminal, and paste the complete output.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The tool calls with their arguments, in order, and the state of the Editor before them (play mode, open scene, compiling, a dialog on screen).
+      placeholder: |
+        1. Open the project SpaceGame in Unity.
+        2. Call unity_manage_scene with {"action": "..."}.
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include the complete answer of the failing tool call, with its error code.
+    validations:
+      required: true
+  - type: textarea
+    id: editor-log
+    attributes:
+      label: Editor.log excerpt (optional)
+      description: |
+        The lines around the time of the problem. `unity_editor_log` reads the log, or open it yourself:
+        Windows `%LOCALAPPDATA%\Unity\Editor\Editor.log`, macOS `~/Library/Logs/Unity/Editor.log`, Linux `~/.config/unity3d/Editor.log`.
+      render: text
+    validations:
+      required: false

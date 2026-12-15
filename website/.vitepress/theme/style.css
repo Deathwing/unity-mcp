@@ -1,0 +1,153 @@
+/*
+ * unity-mcp site theme.
+ * Layout idea: a left-aligned technical document. Graphite neutrals with a
+ * slight cool bias, one warm signal colour for what the agent does, one cool
+ * colour for what the editor does. Rules and type carry the structure; boxes
+ * are kept for code and for the session panel.
+ */
+
+:root {
+	--um-bg: #f5f6f8;
+	--um-surface: #ffffff;
+	--um-sunken: #eceef2;
+	--um-ink: #14171c;
+	--um-muted: #56606d;
+	--um-line: #dce0e6;
+	--um-accent: #c2410c;
+	--um-accent-strong: #9a3412;
+	--um-on-accent: #ffffff;
+	--um-editor: #1d5f9e;
+	--um-ok: #1a7f4b;
+	--um-panel: #14171c;
+	--um-panel-line: #2a303a;
+	--um-panel-ink: #e7eaee;
+	--um-panel-muted: #97a1ae;
+	--um-panel-accent: #ff8a4c;
+	--um-panel-ok: #5fd39a;
+
+	--um-font-display: "Bricolage Grotesque Variable", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+	--vp-font-family-base: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	--vp-font-family-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+
+	--vp-c-bg: var(--um-bg);
+	--vp-c-bg-alt: var(--um-sunken);
+	--vp-c-bg-elv: var(--um-surface);
+	--vp-c-bg-soft: var(--um-sunken);
+	--vp-c-text-1: var(--um-ink);
+	--vp-c-text-2: var(--um-muted);
+	--vp-c-text-3: #7a8491;
+	--vp-c-divider: var(--um-line);
+	--vp-c-gutter: var(--um-line);
+	--vp-c-border: #c5cbd4;
+
+	--vp-c-brand-1: var(--um-accent);
+	--vp-c-brand-2: var(--um-accent-strong);
+	--vp-c-brand-3: var(--um-accent);
+	--vp-c-brand-soft: rgba(194, 65, 12, 0.1);
+
+	--vp-button-brand-bg: var(--um-accent);
+	--vp-button-brand-hover-bg: var(--um-accent-strong);
+	--vp-button-brand-active-bg: var(--um-accent-strong);
+	--vp-button-brand-text: var(--um-on-accent);
+	--vp-button-brand-hover-text: var(--um-on-accent);
+	--vp-button-brand-active-text: var(--um-on-accent);
+
+	--vp-code-block-bg: #ebeef2;
+	--vp-code-color: #8f2f09;
+	--vp-nav-bg-color: var(--um-bg);
+	--vp-sidebar-bg-color: var(--um-bg);
+	--vp-local-search-highlight-bg: var(--um-accent);
+	--vp-local-search-highlight-text: var(--um-on-accent);
+}
+
+.dark {
+	--um-bg: #101317;
+	--um-surface: #171b21;
+	--um-sunken: #0c0e12;
+	--um-ink: #e7eaee;
+	--um-muted: #9aa3af;
+	--um-line: #272d36;
+	--um-accent: #ff8a4c;
+	--um-accent-strong: #ffa675;
+	--um-on-accent: #14171c;
+	--um-editor: #74b3ee;
+	--um-ok: #5fd39a;
+	--um-panel: #0b0d10;
+	--um-panel-line: #232932;
+
+	--vp-c-text-3: #717b88;
+	--vp-c-border: #36404c;
+	--vp-c-brand-soft: rgba(255, 138, 76, 0.14);
+	--vp-code-block-bg: #0c0e12;
+	--vp-code-color: #ffb48a;
+}
+
+/* ─── Type ─────────────────────────────────────────────────── */
+
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3,
+.VPNavBarTitle .title {
+	font-family: var(--um-font-display);
+	text-wrap: balance;
+}
+
+.vp-doc h1 {
+	font-weight: 650;
+	letter-spacing: -0.02em;
+}
+
+.vp-doc h2 {
+	font-weight: 620;
+	letter-spacing: -0.012em;
+	border-top-color: var(--um-line);
+}
+
+.vp-doc h3 {
+	font-weight: 600;
+}
+
+.VPNavBarTitle .title {
+	font-weight: 650;
+	letter-spacing: -0.01em;
+}
+
+.vp-doc :not(pre) > code {
+	font-size: 0.86em;
+}
+
+/* ─── Tables: long reference tables stay readable ──────────── */
+
+.vp-doc table {
+	font-size: 14px;
+	font-variant-numeric: tabular-nums;
+}
+
+.vp-doc th {
+	text-align: left;
+	white-space: nowrap;
+}
+
+.vp-doc tr:nth-child(2n) {
+	background-color: transparent;
+}
+
+.vp-doc td code {
+	white-space: nowrap;
+}
+
+/* ─── Chrome ───────────────────────────────────────────────── */
+
+.VPSidebar {
+	border-right: 1px solid var(--um-line);
+}
+
+.VPFooter .message {
+	max-width: 60ch;
+	margin: 0 auto;
+}
+
+:focus-visible {
+	outline: 2px solid var(--um-accent);
+	outline-offset: 2px;
+}

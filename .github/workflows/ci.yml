@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request cancels its running checks. Pushes to
+# main always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22]
+        include:
+          # package.json's engines field accepts Node 20, the oldest version tested.
+          - os: ubuntu-latest
+            node: 20
+          - os: ubuntu-latest
+            node: 24
+    # One shell on every runner, so "npm run <script> -- <flag>" passes the
+    # flag through the same way everywhere.
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      # The tool tables in README.md and skills/unity-mcp/references/tools.md
+      # are generated from the tool catalog and must be committed up to date.
+      - name: Check generated tool tables
+        run: npm run gen:readme -- --check
+
+
+  # The Claude Code plugin manifests and the mod's own checks, with the CLI
+  # from npm at an exact version and no credentials. Windows, because the
+  # mod's tests are written against Windows paths.
+  claude-ui:
+    name: Claude Code plugins
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CLAUDE_CODE_VERSION: 2.1.346
+      DISABLE_AUTOUPDATER: "1"
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Validate the marketplace
+        run: npx --yes "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION" plugin validate --strict .
+      - name: Validate unity-mcp
+        run: npx --yes "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION" plugin validate --strict .claude-plugin/plugin.json
+      - name: Validate unity-mcp-ui
+        run: npx --yes "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION" plugin validate --strict claude-ui
+      - name: Test unity-mcp-ui
+        run: npx --yes "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION" plugin test claude-ui

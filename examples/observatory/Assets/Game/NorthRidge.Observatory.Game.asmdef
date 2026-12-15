@@ -1,0 +1,4 @@
+{
+  "name": "NorthRidge.Observatory.Game",
+  "references": ["UnityMCP.Missions"]
+}

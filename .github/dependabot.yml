@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # Workflow actions only. npm dependencies get Dependabot security updates,
+  # not version updates.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci

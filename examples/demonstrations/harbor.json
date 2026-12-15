@@ -1,0 +1,28 @@
+{
+  "name": "Resume the harbor save and board",
+  "events": [
+    {
+      "command": "player_ui_click",
+      "params": { "x": 442, "y": 192, "space": "image" },
+      "result": {
+        "element": { "document": "Menu", "type": "Button", "name": "Load", "path": "Panel/Load" },
+        "buttonAction": { "invocations": 1, "completion": "unverified" }
+      }
+    },
+    { "command": "player_info", "result": { "activeScene": "Harbor", "screenWidth": 1280 } },
+    { "command": "player_input", "params": { "action": "key_press", "key": "E" } },
+    {
+      "command": "player_ui_query",
+      "params": { "name": "Ticket", "document": "HUD" },
+      "result": { "total": 1, "elements": [{ "name": "Ticket", "visible": true, "text": "Boarded" }] }
+    }
+  ],
+  "bindings": { "Load": "Continue" },
+  "keys": { "E": "Space" },
+  "goal": {
+    "command": "player_ui_query",
+    "params": { "name": "Ticket", "document": "HUD" },
+    "path": "elements.0.text",
+    "equals": "Boarded"
+  }
+}

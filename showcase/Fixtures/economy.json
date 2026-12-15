@@ -1,0 +1,41 @@
+{
+  "trials": 5000,
+  "seed": 13,
+  "start": {
+    "planks": 2,
+    "prisms": 0
+  },
+  "stages": [
+    {
+      "id": "plateau",
+      "cost": {},
+      "reward": {
+        "prisms": 2
+      },
+      "winChance": 1
+    },
+    {
+      "id": "landing",
+      "cost": {
+        "planks": 1
+      },
+      "reward": {
+        "prisms": 1
+      },
+      "winChance": 0.8,
+      "attempts": 2
+    },
+    {
+      "id": "portal",
+      "cost": {},
+      "reward": {},
+      "winChance": 1
+    }
+  ],
+  "variants": [
+    {
+      "id": "scarce-planks",
+      "costScale": 2
+    }
+  ]
+}

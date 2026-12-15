@@ -1,0 +1,44 @@
+.ferry {
+    position: absolute;
+    padding: 22px;
+    color: #f7ecd5;
+    font-size: 17px;
+    -unity-font-style: normal;
+    justify-content: space-between;
+}
+.ferry .unity-label { margin: 0; padding: 0; white-space: normal; color: #f7ecd5; }
+.ferry .topbar { flex-direction: row; align-items: flex-start; justify-content: space-between; flex-shrink: 0; }
+.ferry .mast { min-width: 154px; background-color: rgba(13, 30, 39, 0.94); padding: 12px 19px 13px 15px; border-left-width: 3px; border-left-color: #e0a572; }
+.ferry .mast .place { font-size: 19px; -unity-font-style: bold; margin-top: 2px; }
+.ferry .eyebrow { font-size: 13px; letter-spacing: 2px; color: #d7a47c; -unity-font-style: bold; }
+.ferry .top-actions { flex-direction: row; flex-wrap: nowrap; flex-shrink: 0; justify-content: flex-end; }
+.ferry .top-actions .command { flex-shrink: 0; white-space: nowrap; min-width: 76px; }
+.ferry .crew { margin-top: 8px; padding-top: 9px; border-top-width: 1px; border-top-color: #3e5860; }
+.ferry .choices, .ferry .slot-actions { flex-direction: row; flex-wrap: wrap; }
+.ferry .command {
+    white-space: normal; -unity-text-align: middle-left;
+    margin: 3px 5px 3px 0; padding: 10px 15px; min-height: 48px; max-width: 100%;
+    border-width: 1px; border-color: #557073; border-radius: 3px;
+    background-color: #19333e; color: #f7ecd5; font-size: 16px;
+}
+.ferry .command:hover { background-color: #254550; }
+.ferry .command:focus { border-width: 2px; border-color: #ffd298; background-color: #244552; }
+.ferry .command:disabled { opacity: 0.4; }
+.ferry .primary { color: #172a33; background-color: #e2b384; border-color: #edc69f; -unity-font-style: bold; }
+.ferry .primary:focus, .ferry .primary:hover { color: #142a33; background-color: #ffe0ad; border-color: #fff3d4; }
+.ferry .panel { width: 100%; max-width: 565px; max-height: 80%; flex-shrink: 1; background-color: rgba(14,32,41,0.97);
+    border-top-width: 2px; border-top-color: #c79974; padding: 18px 22px; }
+.ferry .menu { max-width: 520px; align-self: flex-end; max-height: 86%; }
+.ferry .title { font-size: 30px; -unity-font-style: bold; margin-top: 3px; margin-bottom: 6px; }
+.ferry .body { color: #ddd9c9; margin-bottom: 9px; }
+.ferry .status { color: #a4d5c7; font-size: 15px; margin-bottom: 9px; }
+.ferry .slot { border-top-width: 1px; border-top-color: #3e5860; padding-top: 7px; padding-bottom: 7px; }
+.ferry .chart { height: 128px; flex-shrink: 0; background-color: #173642; margin: 5px 0 10px 0; }
+.ferry.compact { padding: 9px; }
+.ferry.compact .mast { min-width: 0; padding: 7px 10px; }
+.ferry.compact .panel { padding: 11px 13px; }
+.ferry.compact .topbar { flex-wrap: wrap; }
+.ferry.compact .top-actions .command { min-width: 57px; margin-right: 1px; padding: 7px 9px; }
+.ferry.compact .title { font-size: 24px; }
+.ferry.large .body, .ferry.large .status, .ferry.large .command { font-size: 21px; }
+.ferry.large .eyebrow { font-size: 16px; }

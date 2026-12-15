@@ -1,0 +1,29 @@
+{
+    "name": "UnityMCP.TestBridge",
+    "rootNamespace": "UnityMCP",
+    "references": [
+        "UnityMCP",
+        "UnityMCP.Runtime",
+        "UnityEditor.TestRunner",
+        "UnityEngine.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UNITY_MCP_HAS_TESTFRAMEWORK"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.test-framework",
+            "expression": "",
+            "define": "UNITY_MCP_HAS_TESTFRAMEWORK"
+        }
+    ],
+    "noEngineReferences": false
+}

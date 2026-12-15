@@ -1,0 +1,7 @@
+{
+    "name": "Asterion.EditModeTests",
+    "references": ["UnityMCP.Missions"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}
+

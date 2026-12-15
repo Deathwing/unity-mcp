@@ -1,0 +1,326 @@
+{
+  "id": "last_ferry",
+  "revision": 1,
+  "deadline": 24,
+  "facts": [
+    {
+      "id": "battery",
+      "choices": [
+        "store",
+        "pack",
+        "crane",
+        "beacon"
+      ],
+      "initial": "store"
+    },
+    {
+      "id": "location",
+      "choices": [
+        "pier",
+        "headland"
+      ],
+      "initial": "pier"
+    },
+    {
+      "id": "gangway",
+      "choices": [
+        "raised",
+        "lowered"
+      ],
+      "initial": "raised"
+    },
+    {
+      "id": "path",
+      "choices": [
+        "none",
+        "cliff",
+        "dock"
+      ],
+      "initial": "none"
+    },
+    {
+      "id": "ferry",
+      "choices": [
+        "waiting",
+        "home"
+      ],
+      "initial": "waiting"
+    }
+  ],
+  "actions": [
+    {
+      "id": "pick_up",
+      "label": "Collect the power cell",
+      "actor": "",
+      "ticks": 1,
+      "risk": 0,
+      "requires": [
+        {
+          "key": "battery",
+          "value": "store"
+        },
+        {
+          "key": "location",
+          "value": "pier"
+        }
+      ],
+      "changes": [
+        {
+          "key": "battery",
+          "value": "pack"
+        }
+      ]
+    },
+    {
+      "id": "install_crane",
+      "label": "Connect the crane",
+      "actor": "",
+      "ticks": 1,
+      "risk": 0,
+      "requires": [
+        {
+          "key": "battery",
+          "value": "pack"
+        },
+        {
+          "key": "location",
+          "value": "pier"
+        }
+      ],
+      "changes": [
+        {
+          "key": "battery",
+          "value": "crane"
+        },
+        {
+          "key": "gangway",
+          "value": "lowered"
+        }
+      ]
+    },
+    {
+      "id": "remove_crane",
+      "label": "Recover the power cell",
+      "actor": "",
+      "ticks": 1,
+      "risk": 0,
+      "requires": [
+        {
+          "key": "battery",
+          "value": "crane"
+        },
+        {
+          "key": "location",
+          "value": "pier"
+        }
+      ],
+      "changes": [
+        {
+          "key": "battery",
+          "value": "pack"
+        }
+      ]
+    },
+    {
+      "id": "walk_dock",
+      "label": "Cross the lowered gangway",
+      "actor": "",
+      "ticks": 2,
+      "risk": 0,
+      "requires": [
+        {
+          "key": "battery",
+          "value": "pack"
+        },
+        {
+          "key": "location",
+          "value": "pier"
+        },
+        {
+          "key": "gangway",
+          "value": "lowered"
+        }
+      ],
+      "changes": [
+        {
+          "key": "location",
+          "value": "headland"
+        },
+        {
+          "key": "path",
+          "value": "dock"
+        }
+      ]
+    },
+    {
+      "id": "walk_cliff",
+      "label": "Take the cliff path",
+      "actor": "",
+      "ticks": 3,
+      "risk": 5,
+      "requires": [
+        {
+          "key": "battery",
+          "value": "pack"
+        },
+        {
+          "key": "location",
+          "value": "pier"
+        }
+      ],
+      "changes": [
+        {
+          "key": "location",
+          "value": "headland"
+        },
+        {
+          "key": "path",
+          "value": "cliff"
+        }
+      ]
+    },
+    {
+      "id": "return_pier",
+      "label": "Return to the harbor",
+      "actor": "",
+      "ticks": 3,
+      "risk": 1,
+      "requires": [
+        {
+          "key": "battery",
+          "value": "pack"
+        },
+        {
+          "key": "location",
+          "value": "headland"
+        }
+      ],
+      "changes": [
+        {
+          "key": "location",
+          "value": "pier"
+        },
+        {
+          "key": "path",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "id": "install_beacon",
+      "label": "Power the lighthouse",
+      "actor": "",
+      "ticks": 1,
+      "risk": 0,
+      "requires": [
+        {
+          "key": "battery",
+          "value": "pack"
+        },
+        {
+          "key": "location",
+          "value": "headland"
+        }
+      ],
+      "changes": [
+        {
+          "key": "battery",
+          "value": "beacon"
+        }
+      ]
+    },
+    {
+      "id": "remove_beacon",
+      "label": "Disconnect the beacon",
+      "actor": "",
+      "ticks": 1,
+      "risk": 0,
+      "requires": [
+        {
+          "key": "battery",
+          "value": "beacon"
+        },
+        {
+          "key": "location",
+          "value": "headland"
+        }
+      ],
+      "changes": [
+        {
+          "key": "battery",
+          "value": "pack"
+        }
+      ]
+    },
+    {
+      "id": "signal_ferry",
+      "label": "Signal the last ferry",
+      "actor": "",
+      "ticks": 1,
+      "risk": 0,
+      "requires": [
+        {
+          "key": "location",
+          "value": "headland"
+        },
+        {
+          "key": "battery",
+          "value": "beacon"
+        }
+      ],
+      "changes": [
+        {
+          "key": "ferry",
+          "value": "home"
+        }
+      ]
+    }
+  ],
+  "forbidden": [
+    {
+      "id": "stranded_crane",
+      "when": [
+        {
+          "key": "battery",
+          "value": "crane"
+        },
+        {
+          "key": "location",
+          "value": "headland"
+        }
+      ]
+    },
+    {
+      "id": "unpowered_ferry",
+      "when": [
+        {
+          "key": "ferry",
+          "value": "home"
+        },
+        {
+          "key": "battery",
+          "value": "pack"
+        }
+      ]
+    },
+    {
+      "id": "crane_raised",
+      "when": [
+        {
+          "key": "battery",
+          "value": "crane"
+        },
+        {
+          "key": "gangway",
+          "value": "raised"
+        }
+      ]
+    }
+  ],
+  "goal": [
+    {
+      "key": "ferry",
+      "value": "home"
+    }
+  ]
+}

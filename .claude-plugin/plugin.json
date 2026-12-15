@@ -1,0 +1,19 @@
+{
+  "name": "unity-mcp",
+  "version": "1.6.3",
+  "description": "Reliable Unity Editor bridge for coding agents: authoring (scripts, scenes, prefabs, UI, URP, terrain), play-testing with simulated input, visual regression, profiling and memory analysis, console and tests — works while the editor is unfocused and answers modal dialogs.",
+  "author": {
+    "name": "Deathwing",
+    "url": "https://github.com/Deathwing"
+  },
+  "homepage": "https://deathwing.github.io/unity-mcp/",
+  "repository": "https://github.com/Deathwing/unity-mcp",
+  "license": "MIT",
+  "keywords": ["unity", "unity-editor", "mcp", "mcp-server", "game-development", "csharp", "agent-skill"],
+  "mcpServers": {
+    "unity-mcp": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/launch.cjs"]
+    }
+  }
+}

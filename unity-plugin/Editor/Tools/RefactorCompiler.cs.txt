@@ -1,0 +1,499 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
+
+// Compiled and executed out of process by the installed Editor's Roslyn toolchain.
+internal sealed class RefactorCompiler
+{
+    private sealed class Request
+    {
+        public string Owner { get; set; }
+        public string Script { get; set; }
+        public string Type { get; set; }
+        public string Old { get; set; }
+        public string New { get; set; }
+        public bool Callers { get; set; }
+        public string[] ParameterTypes { get; set; }
+        public int AssemblyCount { get; set; }
+        public string MigrationAssembly { get; set; }
+        public Input[] Assemblies { get; set; }
+        public string[] Assets { get; set; }
+    }
+
+    private sealed class Input
+    {
+        public string Name { get; set; }
+        public string[] Sources { get; set; }
+        public string[] Defines { get; set; }
+    }
+
+    private readonly Request request;
+    private readonly string root = Directory.GetCurrentDirectory();
+    private readonly List<object> files = new List<object>();
+    private readonly List<object> risks = new List<object>();
+    private readonly List<object> references = new List<object>();
+    private readonly Dictionary<string, PortableExecutableReference> metadata = new Dictionary<string, PortableExecutableReference>();
+    private readonly StringBuilder fingerprint = new StringBuilder();
+    private int referenceCount, riskCount, skippedAssets;
+    private long resultBytes;
+    private CSharpCompilation beforeOwner, afterOwner;
+    private string oldId, newId;
+    private readonly Regex fieldWord;
+    private readonly HashSet<string> examinedSources = new HashSet<string>(StringComparer.Ordinal);
+    private RefactorCompiler(Request request)
+    {
+        this.request = request;
+        fieldWord = new Regex(@"(?<![\w])" + Regex.Escape(request.Old) + @"(?![\w])", RegexOptions.CultureInvariant);
+    }
+
+    public static int Main(string[] args)
+    {
+        try
+        {
+            var request = JsonSerializer.Deserialize<Request>(File.ReadAllText(args.Single()));
+            var result = new RefactorCompiler(request).Run();
+            Console.OutputEncoding = new UTF8Encoding(false);
+            Console.Write(JsonSerializer.Serialize(result));
+            return 0;
+        }
+        catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
+    }
+
+    private object Run()
+    {
+        if (request.Callers) return FindCallers();
+        if (!SyntaxFacts.IsValidIdentifier(request.Old) || !SyntaxFacts.IsValidIdentifier(request.New) ||
+            request.New.StartsWith("@") || request.Old.StartsWith("@") || request.Old == request.New ||
+            SyntaxFacts.GetKeywordKind(request.New) != SyntaxKind.None || SyntaxFacts.GetContextualKeywordKind(request.New) != SyntaxKind.None)
+            throw new InvalidOperationException("Use two distinct unescaped identifiers and a non-keyword new name.");
+        foreach (var assembly in request.Assemblies) Analyze(assembly);
+        if (files.Count == 0 || files.Count > 200) throw new InvalidOperationException("A plan must change between 1 and 200 Assets scripts.");
+        ScanAssets();
+        return new { files, references, referenceCount, bindingRisks = risks, bindingRiskCount = riskCount, skippedAssets,
+            inputsSha256 = Hash(Encoding.UTF8.GetBytes(fingerprint.ToString())),
+            assemblies = request.Assemblies.Select(a => a.Name).ToArray() };
+    }
+
+    private static string Hash(byte[] bytes)
+    {
+        using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
+    }
+
+    private string Logical(string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
+    private string Resolve(string path) => Path.GetFullPath(path, root);
+
+    private CSharpCommandLineArguments CompilerArguments(Input assembly)
+    {
+        var artifacts = Path.Combine(root, "Library", "Bee", "artifacts");
+        var expected = new HashSet<string>(assembly.Sources.Select(Resolve), Path.DirectorySeparatorChar == '\\' ?
+            StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+        // Several targets can have response files with the same assembly name. Match the
+        // Editor's actual source list and active defines. Refuse ambiguous configurations.
+        var matches = new List<(CSharpCommandLineArguments arguments, string response)>();
+        foreach (var dir in Directory.GetDirectories(artifacts, "*.dag").OrderBy(p => p, StringComparer.Ordinal))
+        {
+            var rsp = Path.Combine(dir, assembly.Name + ".rsp");
+            if (!File.Exists(rsp)) continue;
+            var args = new List<string> { "@" + rsp };
+            if (File.Exists(rsp + "2")) args.Add("@" + rsp + "2");
+            var parsed = CSharpCommandLineParser.Default.Parse(args, root, null);
+            var symbols = parsed.ParseOptions.PreprocessorSymbolNames.ToHashSet(StringComparer.Ordinal);
+            if (!symbols.Contains("UNITY_EDITOR") || assembly.Defines.Any(d => !symbols.Contains(d)) ||
+                !expected.SetEquals(parsed.SourceFiles.Select(s => Resolve(s.Path)))) continue;
+            EnsureClean(parsed.Errors, assembly.Name + " compiler options");
+            matches.Add((parsed, rsp));
+        }
+        if (matches.Count != 1) throw new InvalidOperationException($"Expected one current Editor compiler response for {assembly.Name}, found {matches.Count}. Refresh assets and compile the project.");
+        var match = matches[0];
+        fingerprint.Append(assembly.Name).Append('|').AppendLine(Hash(File.ReadAllBytes(match.response)));
+        if (File.Exists(match.response + "2")) fingerprint.AppendLine(Hash(File.ReadAllBytes(match.response + "2")));
+        return match.arguments;
+    }
+
+    private long sourceBudget = 96L * 1024 * 1024;
+    private CSharpCompilation Compile(Input input, out List<SyntaxTree> trees, out Dictionary<string,string> sourceHashes)
+    {
+        var args = CompilerArguments(input);
+        trees = new List<SyntaxTree>();
+        sourceHashes = new Dictionary<string, string>();
+        foreach (var src in args.SourceFiles.OrderBy(s => s.Path, StringComparer.Ordinal))
+        {
+            var path = Logical(src.Path);
+            if (request.Callers && ((sourceBudget -= new FileInfo(src.Path).Length) < 0 || examinedSources.Count >= 10000))
+                throw new InvalidOperationException("Source budget exceeded.");
+            var bytes = File.ReadAllBytes(src.Path);
+            examinedSources.Add(path);
+            sourceHashes[path] = Hash(bytes);
+            fingerprint.Append(path).Append('|').AppendLine(sourceHashes[path]);
+            using var stream = new MemoryStream(bytes, false);
+            trees.Add(CSharpSyntaxTree.ParseText(SourceText.From(stream), args.ParseOptions, path));
+        }
+        var refs = new List<MetadataReference>();
+        foreach (var reference in args.MetadataReferences)
+        {
+            var path = Resolve(reference.Reference);
+            var file = Path.GetFileName(path);
+            if (beforeOwner != null && (file == request.Owner + ".ref.dll" || file == request.Owner + ".dll"))
+                refs.Add(beforeOwner.ToMetadataReference(reference.Properties.Aliases, reference.Properties.EmbedInteropTypes));
+            else
+            {
+                if (!metadata.TryGetValue(path, out var item))
+                {
+                    metadata.Add(path, item = MetadataReference.CreateFromFile(path));
+                    var assembly = item.GetMetadata() as AssemblyMetadata;
+                    if (assembly != null)
+                        foreach (var module in assembly.GetModules()) fingerprint.Append(path).Append('|').AppendLine(module.GetModuleVersionId().ToString());
+                }
+                refs.Add(item.WithProperties(reference.Properties));
+            }
+        }
+        return CSharpCompilation.Create(input.Name, trees, refs, args.CompilationOptions);
+    }
+
+    private void Analyze(Input input)
+    {
+        var compilation = Compile(input, out var trees, out var sourceHashes);
+        EnsureClean(compilation.GetDiagnostics(), input.Name + " before rename");
+        bool owner = input.Name == request.Owner;
+        VariableDeclaratorSyntax declaration = null;
+        FieldDeclarationSyntax field = null;
+        bool addAlias = false;
+        if (owner)
+        {
+            var type = compilation.Assembly.GetTypeByMetadataName(request.Type);
+            var symbol = type?.GetMembers(request.Old).OfType<IFieldSymbol>().SingleOrDefault();
+            declaration = symbol?.DeclaringSyntaxReferences.SingleOrDefault()?.GetSyntax() as VariableDeclaratorSyntax;
+            field = declaration?.Parent?.Parent as FieldDeclarationSyntax;
+            if (field == null || field.SyntaxTree.FilePath != request.Script || field.Declaration.Variables.Count != 1)
+                throw new InvalidOperationException("Select the script that declares a single-variable field on the named type.");
+            if (type.GetMembers(request.New).Length != 0)
+                throw new InvalidOperationException("The containing type already declares the new name.");
+            var attributes = symbol.GetAttributes();
+            if (symbol.IsStatic || symbol.IsReadOnly || symbol.IsConst || attributes.Any(a => a.AttributeClass?.ToDisplayString() == "System.NonSerializedAttribute") ||
+                (symbol.DeclaredAccessibility != Accessibility.Public && !attributes.Any(a => a.AttributeClass?.ContainingAssembly.Name == request.MigrationAssembly &&
+                (a.AttributeClass.ToDisplayString() == "UnityEngine.SerializeField" || a.AttributeClass.ToDisplayString() == "UnityEngine.SerializeReference"))))
+                throw new InvalidOperationException("The current source does not declare a serialized instance field.");
+            oldId = symbol.GetDocumentationCommentId();
+            addAlias = !HasMigration(symbol);
+        }
+        var after = compilation;
+        if (!owner)
+            foreach (var reference in compilation.References.OfType<CompilationReference>().Where(r => r.Compilation == beforeOwner))
+                after = after.ReplaceReference(reference, afterOwner.ToMetadataReference(reference.Properties.Aliases, reference.Properties.EmbedInteropTypes));
+        var checks = new List<(SyntaxTree tree, int position, bool renamed)>();
+        foreach (var tree in trees)
+        {
+            var model = compilation.GetSemanticModel(tree);
+            var syntax = tree.GetRoot();
+            var changes = new List<TextChange>();
+            var positions = new List<(int position, bool renamed)>();
+            if (field?.SyntaxTree == tree)
+            {
+                changes.Add(new TextChange(declaration.Identifier.Span, request.New));
+                Reference(tree, declaration.Identifier, "declaration");
+                if (addAlias) changes.Add(new TextChange(new TextSpan(field.SpanStart, 0),
+                    "[global::UnityEngine.Serialization.FormerlySerializedAs(" + SymbolDisplay.FormatLiteral(request.Old, true) + ")] "));
+            }
+            foreach (var node in syntax.DescendantNodes(descendIntoTrivia: true))
+            {
+                if (node is LiteralExpressionSyntax literal && literal.Token.Value is string value && fieldWord.IsMatch(value) &&
+                    !literal.Ancestors().OfType<AttributeSyntax>().Any(a => a.Name.ToString().Contains("FormerlySerializedAs")))
+                    Risk(tree.FilePath, Line(tree, literal.SpanStart), "stringLiteral");
+                if (!(node is IdentifierNameSyntax id)) continue;
+                var text = id.Identifier.ValueText;
+                if (text != request.Old && text != request.New) continue;
+                var symbol = model.GetSymbolInfo(id).Symbol;
+                if (text == request.New) { positions.Add((id.SpanStart, false)); continue; }
+                if (!IsField(symbol, oldId))
+                {
+                    if (symbol == null && !id.IsPartOfStructuredTrivia()) Risk(tree.FilePath, Line(tree, id.SpanStart), "unresolvedOrDynamicName");
+                    continue;
+                }
+                if (id.Ancestors().Any(n => n is AnonymousObjectMemberDeclaratorSyntax member && member.NameEquals == null ||
+                    n is ArgumentSyntax arg && arg.NameColon == null && arg.Parent is TupleExpressionSyntax))
+                    throw new InvalidOperationException($"Make inferred anonymous or tuple member names explicit before renaming at {tree.FilePath}:{Line(tree, id.SpanStart)}.");
+                changes.Add(new TextChange(id.Identifier.Span, request.New));
+                positions.Add((id.SpanStart, true));
+                Reference(tree, id.Identifier, "reference");
+            }
+            foreach (var trivia in syntax.DescendantTrivia())
+                if (trivia.IsKind(SyntaxKind.DisabledTextTrivia) && fieldWord.IsMatch(trivia.ToString()))
+                    Risk(tree.FilePath, Line(tree, trivia.SpanStart), "inactiveConditional");
+            var next = tree;
+            var sorted = changes.OrderBy(c => c.Span.Start).ToList();
+            if (sorted.Count > 0)
+            {
+                if (!tree.FilePath.StartsWith("Assets/", StringComparison.Ordinal) || !tree.FilePath.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("A bound reference requires an edit outside supported Assets C# scripts: " + tree.FilePath);
+                var changed = tree.GetText().WithChanges(sorted);
+                next = tree.WithChangedText(changed);
+                after = after.ReplaceSyntaxTree(tree, next);
+                var original = File.ReadAllBytes(tree.FilePath);
+                if (Hash(original) != sourceHashes[tree.FilePath]) throw new IOException("Source changed during analysis: " + tree.FilePath);
+                // Preserve BOM and all untouched bytes, including CRLF and non-ASCII text.
+                var encoding = tree.GetText().Encoding ?? new UTF8Encoding(false, true);
+                var preamble = encoding.GetPreamble();
+                var prefix = original.Take(preamble.Length).SequenceEqual(preamble) ? preamble : Array.Empty<byte>();
+                if (!prefix.Concat(encoding.GetBytes(tree.GetText().ToString())).SequenceEqual(original))
+                    throw new InvalidOperationException("Source encoding cannot round-trip: " + tree.FilePath);
+                var bytes = prefix.Concat(encoding.GetBytes(changed.ToString())).ToArray();
+                resultBytes += bytes.Length;
+                if (resultBytes > 24 * 1024 * 1024) throw new InvalidOperationException("Changed scripts exceed the 24 MiB transaction limit.");
+                files.Add(new { path = tree.FilePath, beforeSha256 = sourceHashes[tree.FilePath], afterSha256 = Hash(bytes), postimage = Convert.ToBase64String(bytes) });
+            }
+            foreach (var check in positions)
+                checks.Add((next, check.position + sorted.Where(c => c.Span.Start < check.position).Sum(c => c.NewText.Length - c.Span.Length), check.renamed));
+        }
+        EnsureClean(after.GetDiagnostics(), input.Name + " after rename");
+        if (owner)
+        {
+            beforeOwner = compilation;
+            afterOwner = after;
+            var renamed = after.Assembly.GetTypeByMetadataName(request.Type).GetMembers(request.New).OfType<IFieldSymbol>().Single();
+            if (!HasMigration(renamed)) throw new InvalidOperationException("The inserted migration attribute does not resolve to Unity's serialization attribute.");
+            newId = renamed.GetDocumentationCommentId();
+        }
+        foreach (var check in checks)
+        {
+            var name = check.tree.GetRoot().FindToken(check.position, findInsideTrivia: true).Parent as IdentifierNameSyntax;
+            var bound = name == null ? null : after.GetSemanticModel(check.tree).GetSymbolInfo(name).Symbol;
+            if (IsField(bound, newId) != check.renamed)
+                throw new InvalidOperationException($"Renaming would change another binding at {check.tree.FilePath}:{Line(check.tree, check.position)}.");
+        }
+    }
+
+    private static readonly SymbolDisplayFormat TypeFormat = new SymbolDisplayFormat(
+        typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
+        genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters);
+    private static string[] Parameters(IMethodSymbol method) => method.Parameters.Select(p =>
+        (p.RefKind == RefKind.None ? "" : p.RefKind.ToString().ToLowerInvariant() + " ") +
+        p.Type.ToDisplayString(TypeFormat)).ToArray();
+    private static string MethodKey(IMethodSymbol method)
+    {
+        var m = (method?.ReducedFrom ?? method)?.OriginalDefinition;
+        var id = m?.GetDocumentationCommentId();
+        return id == null ? null : m.ContainingAssembly.Name + "|" + id;
+    }
+
+    private readonly Dictionary<string,string> family = new Dictionary<string,string>();
+    private readonly List<object> relationships = new List<object>();
+    private readonly List<object> callers = new List<object>();
+    private readonly List<object> tests = new List<object>();
+    private int callerCount, testCount;
+    private bool familyTruncated;
+    private void Relate(IMethodSymbol method, string relation)
+    {
+        var key = MethodKey(method);
+        if (key == null || family.ContainsKey(key)) return;
+        if (family.Count >= 128) { familyTruncated = true; return; }
+        family.Add(key,relation);
+        var source = method.Locations.FirstOrDefault(l=>l.IsInSource);
+        relationships.Add(new { relation, signature = method.ToDisplayString(), assembly = method.ContainingAssembly.Name,
+            path = source?.SourceTree?.FilePath, line = source == null ? 0 : Line(source.SourceTree,source.SourceSpan.Start) });
+    }
+
+    private object FindCallers()
+    {
+        if (!SyntaxFacts.IsValidIdentifier(request.Old)) throw new ArgumentException("Expected a method identifier.");
+        var assemblies = new List<string>();
+        var incomplete = new List<object>();
+        var omittedAssemblies = Math.Max(0,request.AssemblyCount-request.Assemblies.Length);
+        IMethodSymbol selected = null;
+        foreach (var input in request.Assemblies)
+        {
+            bool owner = input.Name == request.Owner;
+            try
+            {
+                var compilation = Compile(input,out var trees,out _);
+                var errors = compilation.GetDiagnostics().Where(d=>d.Severity==DiagnosticSeverity.Error)
+                    .Take(4).Select(d=>d.Id).ToArray();
+                if (errors.Length != 0) incomplete.Add(new { assembly=input.Name,errors });
+                if (owner)
+                {
+                    beforeOwner = compilation;
+                    var type = compilation.Assembly.GetTypeByMetadataName(request.Type);
+                    var methods = type?.GetMembers(request.Old).OfType<IMethodSymbol>()
+                        .Where(m=>m.MethodKind==MethodKind.Ordinary &&
+                            m.DeclaringSyntaxReferences.Any(r=>r.SyntaxTree.FilePath==request.Script)).ToArray()
+                        ?? Array.Empty<IMethodSymbol>();
+                    if (methods.Length == 0) throw new ArgumentException("No declared method on this type in the selected script.");
+                    var matches = methods.Where(m=>request.ParameterTypes == null || Parameters(m).SequenceEqual(request.ParameterTypes)).ToArray();
+                    if (matches.Length != 1) return new { resolved=false,reason="Select a unique overload by parameterTypes.",
+                        overloadCount=methods.Length,overloads=methods.Take(32).Select(m=>new { signature=m.ToDisplayString(), parameterTypes=Parameters(m) }),incomplete };
+                    selected = matches[0];
+                    Relate(selected,"target");
+                    for (var parent=selected.OverriddenMethod; parent!=null; parent=parent.OverriddenMethod)
+                        Relate(parent,"baseContract");
+                    foreach (var iface in type.AllInterfaces)
+                        foreach (var member in iface.GetMembers(request.Old).OfType<IMethodSymbol>())
+                            if (type.FindImplementationForInterfaceMember(member) is IMethodSymbol impl &&
+                                MethodKey(impl)==MethodKey(selected)) Relate(member,"interfaceContract");
+                }
+                if (selected == null) throw new InvalidOperationException("The owning assembly must be analyzed first.");
+                // Find interface implementations in each consuming compilation before
+                // classifying calls. Dispatch through a contract is only a possible edge.
+                foreach (var tree in trees)
+                {
+                    var model = compilation.GetSemanticModel(tree);
+                    foreach (var node in tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>())
+                    {
+                        var type = model.GetDeclaredSymbol(node) as INamedTypeSymbol;
+                        if (type == null) continue;
+                        if (selected.ContainingType.TypeKind == TypeKind.Interface)
+                            foreach (var iface in type.AllInterfaces)
+                                foreach (var member in iface.GetMembers(request.Old).OfType<IMethodSymbol>())
+                                    if (MethodKey(member)==MethodKey(selected) &&
+                                        type.FindImplementationForInterfaceMember(member) is IMethodSymbol implementation)
+                                        Relate(implementation,"implementation");
+                        if (!selected.IsVirtual && !selected.IsAbstract && !selected.IsOverride) continue;
+                        foreach (var method in type.GetMembers(request.Old).OfType<IMethodSymbol>())
+                            for (var parent=method.OverriddenMethod;parent!=null;parent=parent.OverriddenMethod)
+                                if (MethodKey(parent)==MethodKey(selected)) { Relate(method,"override"); break; }
+                    }
+                }
+                foreach (var tree in trees) Sites(compilation.GetSemanticModel(tree),tree);
+                assemblies.Add(input.Name);
+            }
+            catch (Exception ex) when (!owner && (ex is IOException || ex is InvalidOperationException ||
+                ex is BadImageFormatException || ex is UnauthorizedAccessException || ex is ArgumentException))
+            {
+                incomplete.Add(new { assembly=input.Name, skipped=true, reason=ex.Message.Substring(0,Math.Min(256,ex.Message.Length)) });
+            }
+        }
+        var declaration = selected.DeclaringSyntaxReferences.First(r=>r.SyntaxTree.FilePath==request.Script);
+        return new { resolved=true, signature=selected.ToDisplayString(),parameterTypes=Parameters(selected),
+            path=request.Script,line=Line(declaration.SyntaxTree,declaration.Span.Start),assembly=request.Owner,
+            callers,callerCount,relationships,familyTruncated,likelyTests=tests,testCount,
+            risks,riskCount,assemblies,incomplete,omittedAssemblies,
+            truncated=familyTruncated || callerCount>callers.Count || testCount>tests.Count || riskCount>risks.Count ||
+                incomplete.Count>0 || omittedAssemblies>0 };
+    }
+
+    private void Sites(SemanticModel model,SyntaxTree tree)
+    {
+        var syntax = tree.GetRoot();
+        var reflectionArguments = new HashSet<int>();
+        foreach (var node in syntax.DescendantNodes())
+        {
+            if (node is InvocationExpressionSyntax reflect && reflect.Expression is MemberAccessExpressionSyntax lookup &&
+                (lookup.Name.Identifier.ValueText=="GetMethod" || lookup.Name.Identifier.ValueText=="GetMember" ||
+                 lookup.Name.Identifier.ValueText=="InvokeMember") && reflect.ArgumentList.Arguments.Count>0 &&
+                model.GetSymbolInfo(reflect).Symbol is IMethodSymbol api && api.ContainingType.ToDisplayString()=="System.Type")
+            {
+                var argument = reflect.ArgumentList.Arguments[0].Expression;
+                var target = model.GetConstantValue(argument);
+                reflectionArguments.Add(argument.SpanStart);
+                if (!target.HasValue) Risk(tree.FilePath,Line(tree,node.SpanStart),"computedReflectionName");
+                else if (target.Value as string == request.Old) Risk(tree.FilePath,Line(tree,node.SpanStart),"reflectionName");
+                continue;
+            }
+            if (node is LiteralExpressionSyntax text && text.Token.Value is string value &&
+                !reflectionArguments.Contains(text.SpanStart) && fieldWord.IsMatch(value))
+                Risk(tree.FilePath,Line(tree,node.SpanStart),"stringOrReflectionCandidate");
+            if (!(node is SimpleNameSyntax name) || name.Identifier.ValueText!=request.Old) continue;
+            var symbol = model.GetSymbolInfo(name);
+            if (!(symbol.Symbol is IMethodSymbol method))
+            {
+                if (symbol.Symbol == null) Risk(tree.FilePath,Line(tree,node.SpanStart),"ambiguousOrDynamic");
+                continue;
+            }
+            var key = MethodKey(method);
+            if (key==null || !family.TryGetValue(key,out var relation)) continue;
+            SyntaxNode expr = name;
+            if ((name.Parent is MemberAccessExpressionSyntax access && access.Name==name) ||
+                name.Parent is MemberBindingExpressionSyntax) expr=name.Parent;
+            var kind = "methodReference";
+            if (expr.Parent is InvocationExpressionSyntax invocation && invocation.Expression==expr) kind="call";
+            else if (expr.Parent is ArgumentSyntax arg && arg.Parent?.Parent is InvocationExpressionSyntax outer)
+            {
+                if (outer.Expression.ToString()=="nameof") { Risk(tree.FilePath,Line(tree,node.SpanStart),"nameof"); continue; }
+                if (model.GetSymbolInfo(outer).Symbol is IMethodSymbol add && add.Name=="AddListener" &&
+                    add.ContainingNamespace.ToDisplayString()=="UnityEngine.Events") kind="listenerRegistrationSite";
+            }
+            else if (expr.Parent is AssignmentExpressionSyntax assign && assign.IsKind(SyntaxKind.AddAssignmentExpression))
+                kind="subscriptionSite";
+            callerCount++;
+            var caller = model.GetEnclosingSymbol(name.SpanStart);
+            var loc = tree.GetLineSpan(name.Span).StartLinePosition;
+            var row = new { path=tree.FilePath,line=loc.Line+1,column=loc.Character+1,kind,relation,
+                caller=caller?.ToDisplayString(),bound=method.ToDisplayString(),assembly=method.ContainingAssembly.Name };
+            if (callers.Count<256) callers.Add(row);
+            if (tree.FilePath.IndexOf("/Tests/",StringComparison.OrdinalIgnoreCase)>=0 ||
+                (caller!=null && caller.GetAttributes().Any(a=>a.AttributeClass?.ContainingNamespace.ToDisplayString()=="NUnit.Framework" ||
+                    a.AttributeClass?.ToDisplayString()=="UnityEngine.TestTools.UnityTestAttribute")))
+            {
+                testCount++;
+                if (tests.Count<64) tests.Add(row);
+            }
+        }
+        foreach (var trivia in syntax.DescendantTrivia())
+            if (trivia.IsKind(SyntaxKind.DisabledTextTrivia) && fieldWord.IsMatch(trivia.ToString()))
+                Risk(tree.FilePath,Line(tree,trivia.SpanStart),"inactiveConditional");
+    }
+
+    private bool IsField(ISymbol symbol, string id) => symbol is IFieldSymbol &&
+        symbol.ContainingAssembly.Name == request.Owner && symbol.OriginalDefinition.GetDocumentationCommentId() == id;
+
+    private bool HasMigration(IFieldSymbol field) => field.GetAttributes().Any(a => a.AttributeClass?.ContainingAssembly.Name == request.MigrationAssembly &&
+        a.AttributeClass.ToDisplayString() == "UnityEngine.Serialization.FormerlySerializedAsAttribute" &&
+        a.ConstructorArguments.Length == 1 && Equals(a.ConstructorArguments[0].Value, request.Old));
+
+    private static void EnsureClean(IEnumerable<Diagnostic> diagnostics, string stage)
+    {
+        var errors = diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Take(5).ToArray();
+        if (errors.Length != 0) throw new InvalidOperationException(stage + " could not be verified. " + string.Join(" | ", errors.Select(e => e.ToString())));
+    }
+
+    private static int Line(SyntaxTree tree, int position) => tree.GetLineSpan(new TextSpan(position, 0)).StartLinePosition.Line + 1;
+
+    private void Reference(SyntaxTree tree, SyntaxToken token, string kind)
+    {
+        referenceCount++;
+        if (references.Count == 256) return;
+        var pos = tree.GetLineSpan(token.Span).StartLinePosition;
+        references.Add(new { path = tree.FilePath, line = pos.Line + 1, column = pos.Character + 1, kind });
+    }
+
+    private void Risk(string path, int line, string kind)
+    {
+        riskCount++;
+        fingerprint.Append(path).Append('|').Append(line).Append('|').AppendLine(kind);
+        if (risks.Count < 128) risks.Add(new { path, line, kind });
+    }
+
+    private void ScanAssets()
+    {
+        long budget = 128L * 1024 * 1024;
+        foreach (var path in request.Assets)
+        {
+            if (examinedSources.Contains(path)) continue;
+            var length = new FileInfo(path).Length;
+            if (length > budget || length > 16 * 1024 * 1024) { skippedAssets++; continue; }
+            budget -= length;
+            using var reader = File.OpenText(path);
+            var first = reader.ReadLine();
+            bool source = path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
+            if (!source && first?.StartsWith("%YAML", StringComparison.Ordinal) != true) { skippedAssets++; continue; }
+            int line = 1;
+            for (var text = first; text != null; text = reader.ReadLine(), line++)
+            {
+                if (!fieldWord.IsMatch(text)) continue;
+                var trimmed = text.TrimStart();
+                if (source) Risk(path, line, "outsideCompilationText");
+                else if (trimmed.StartsWith("propertyPath:") || trimmed.StartsWith("attribute:") || trimmed.StartsWith("path:"))
+                    Risk(path, line, "serializedPropertyOrAnimationPath");
+                else if (trimmed.StartsWith(request.Old + ":", StringComparison.Ordinal))
+                    Risk(path, line, "serializedFieldKeyCandidate");
+            }
+        }
+    }
+}

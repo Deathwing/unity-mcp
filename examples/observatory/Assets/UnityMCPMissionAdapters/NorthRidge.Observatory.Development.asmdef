@@ -1,0 +1,5 @@
+{
+  "name": "NorthRidge.Observatory.Development",
+  "references": ["NorthRidge.Observatory.Game", "UnityMCP.Missions", "UnityMCP.Runtime"],
+  "defineConstraints": ["UNITY_EDITOR || DEBUG || UNITY_INCLUDE_INSTRUMENTATION || UNITY_ENABLE_CHECKS"]
+}

@@ -1,0 +1,5 @@
+{
+  "name": "NorthRidge.Observatory.Editor",
+  "includePlatforms": ["Editor"],
+  "references": ["NorthRidge.Observatory.Game", "NorthRidge.Observatory.Development", "UnityMCP", "UnityMCP.Runtime", "UnityMCP.Missions"]
+}

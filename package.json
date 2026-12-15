@@ -1,0 +1,47 @@
+{
+  "name": "unity-mcp",
+  "version": "1.6.3",
+  "description": "Reliable MCP server for Unity Editor",
+  "author": "Deathwing",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Deathwing/unity-mcp"
+  },
+  "homepage": "https://deathwing.github.io/unity-mcp/",
+  "bugs": {
+    "url": "https://github.com/Deathwing/unity-mcp/issues"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "cli": "node bin/cli.cjs",
+    "test": "tsx --test --test-timeout=120000 --test-concurrency=4 src/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "gen:readme": "tsx scripts/gen-readme-tools.ts",
+    "setup:claude-ui": "tsx src/claude-ui-setup.ts",
+    "test:authoring:live": "tsx scripts/validate-authoring.ts",
+    "test:authoring:advanced:live": "tsx scripts/validate-advanced-authoring.ts",
+    "test:capabilities:live": "tsx scripts/validate-capabilities.ts",
+    "test:dialogs:live": "tsx scripts/validate-startup-dialogs.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "pngjs": "^7.0.0",
+    "saxes": "6.0.0",
+    "typescript": "^5.7.0",
+    "zod": "^4.6.6"
+  },
+  "overrides": {
+    "@hono/node-server": "^2.1.3"
+  },
+  "devDependencies": {
+    "@types/node": "^25.3.3",
+    "@types/pngjs": "^6.0.5",
+    "tsx": "^4.22.4"
+  }
+}
