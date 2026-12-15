@@ -34,7 +34,7 @@ jobs:
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           url="https://github.com/Deathwing/unity-mcp/releases/download/mcpb-$version/unity-mcp-$version.mcpb"
           jq -e --arg url "$url" '
-            .name == "io.github.deathwing/unity-mcp" and
+            .name == "io.github.Deathwing/unity-mcp" and
             .repository.url == "https://github.com/Deathwing/unity-mcp" and
             (.packages | length) == 1 and
             .packages[0].registryType == "mcpb" and
