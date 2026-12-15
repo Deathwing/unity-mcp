@@ -30,6 +30,16 @@ const packageStep: Step = {
 
 const installTabs: InstallTab[] = [
 	{
+		id: "registry",
+		label: "MCP Registry + OpenUPM",
+		steps: [
+			{
+				caption: "Run this command from the Unity project root with npm and Node.js 22.9+ to install the matching Editor package.",
+				code: `npx openupm-cli add ${site.unityPackageName}@${site.registry.version}`,
+			},
+		],
+	},
+	{
 		id: "claude",
 		label: "Claude Code",
 		steps: [
@@ -43,10 +53,10 @@ const installTabs: InstallTab[] = [
 	},
 	{
 		id: "other",
-		label: "Other MCP clients",
+		label: "Clone for stdio",
 		steps: [
 			{
-				caption: "Clone the repository. unity-mcp is not published to npm; the npm package named unity-mcp is a different project. The launcher installs its npm dependencies on the first run.",
+				caption: "Clone the repository. The npm package named unity-mcp belongs to a different project. The launcher installs dependencies on first run.",
 				code: `git clone ${site.repoUrl}`,
 			},
 			{
@@ -58,14 +68,14 @@ const installTabs: InstallTab[] = [
 	},
 	{
 		id: "unity",
-		label: "Unity package by hand",
+		label: "Unity via Git",
 		steps: [
 			{
 				caption: `unity_install_package adds ${site.unityPackageName} for you. To add it yourself, use "Install package from git URL" in Unity's Package Manager ("Add package from git URL" in Unity 2022.3). Without a tag, Unity installs the latest commit.`,
 				code: site.unityPackageGitUrl,
 			},
 			{
-				caption: "To pin this release, add its tag:",
+				caption: "To pin this release, use its tag.",
 				code: site.unityPackageGitUrlPinned,
 			},
 		],
@@ -159,7 +169,7 @@ const session = [
 		<section class="block install" aria-labelledby="install-title">
 			<header>
 				<h2 id="install-title">Install</h2>
-				<p>The server runs on Node.js 20 or newer. The Unity package is added per project.</p>
+				<p>Set up one server in your MCP client and add the matching Unity package to each project. The server runs on Node.js 20 or newer.</p>
 			</header>
 			<div class="install-body">
 				<div class="tabs" role="tablist" aria-label="Install method">
@@ -178,12 +188,28 @@ const session = [
 					</button>
 				</div>
 				<div :id="`install-panel-${activeInstall.id}`" class="panel" role="tabpanel" :aria-labelledby="`install-tab-${activeInstall.id}`">
+					<div v-if="activeInstall.id === 'registry'" class="step">
+						<h3>1. Install the server</h3>
+						<p>
+							Open the bundle in an MCPB-compatible client such as Claude Desktop. If you have several Editors open,
+							set <strong>Unity project directory</strong> to the folder containing <code>Assets</code> and <code>Packages</code>.
+						</p>
+						<div class="bundle-links">
+							<a class="button primary" :href="site.registry.bundleUrl">Download .mcpb · {{ site.registry.version }}</a>
+							<a :href="site.registry.url">Official MCP Registry</a>
+						</div>
+					</div>
 					<div v-for="step in activeInstall.steps" :key="step.code" class="step">
+						<h3 v-if="activeInstall.id === 'registry'">2. Add the Unity package</h3>
 						<p>{{ step.caption }}</p>
 						<div class="snippet">
 							<pre><code>{{ step.code }}</code></pre>
 							<button type="button" class="copy" @click="copy(step.code)">{{ copied === step.code ? "Copied" : "Copy" }}</button>
 						</div>
+						<p v-if="activeInstall.id === 'registry'" class="note">
+							<a :href="site.registry.openUpmUrl">View on OpenUPM</a>
+							<span v-if="site.has.install"> or <a :href="`${startHref}#openupm`">install in Unity's Package Manager</a> without the CLI.</span>
+						</p>
 					</div>
 					<p v-if="activeInstall.note" class="note">{{ activeInstall.note }}</p>
 					<p class="note">
@@ -644,6 +670,20 @@ h2 {
 	gap: 10px;
 }
 
+.step h3 {
+	margin: 0;
+	font-size: 19px;
+	font-weight: 600;
+}
+
+.bundle-links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 20px;
+	font-size: 15px;
+}
+
 .step p,
 .note {
 	max-width: 72ch;
@@ -657,7 +697,9 @@ h2 {
 }
 
 .snippet {
-	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: start;
 	border: 1px solid var(--um-line);
 	border-radius: 6px;
 	background: var(--vp-code-block-bg);
@@ -665,7 +707,7 @@ h2 {
 
 .snippet pre {
 	margin: 0;
-	padding: 14px 88px 14px 16px;
+	padding: 14px 16px;
 	overflow-x: auto;
 }
 
@@ -677,9 +719,7 @@ h2 {
 }
 
 .copy {
-	position: absolute;
-	top: 8px;
-	right: 8px;
+	margin: 10px 8px 0 0;
 	min-height: 30px;
 	padding: 0 12px;
 	border: 1px solid var(--vp-c-border);
@@ -971,6 +1011,11 @@ h2 {
 	.tabs button {
 		padding: 0 14px;
 		font-size: 14px;
+	}
+
+	.snippet code {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 	}
 }
 

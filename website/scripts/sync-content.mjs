@@ -21,6 +21,9 @@ const readText = (file) => fs.readFileSync(file, "utf8").replace(/^﻿/, "").rep
 const readJson = (file) => JSON.parse(readText(file));
 const manifest = readJson(path.join(repoRoot, "package.json"));
 const unityPackage = readJson(path.join(repoRoot, "unity-plugin", "package.json"));
+const registry = readJson(path.join(repoRoot, "server.json"));
+const desktopBundle = registry.packages.find((pkg) => pkg.registryType === "mcpb");
+if (!desktopBundle?.identifier) throw new Error("Missing MCPB download in server.json");
 
 // Same derivation as src/repo-identity.ts: package.json's `repository` decides.
 const override = (process.env.SITE_REPOSITORY ?? "").trim();
@@ -355,6 +358,13 @@ const siteData = {
 	repoDir,
 	repoSlug,
 	siteUrl,
+	// Match the Editor package to the published bundle even when main is ahead.
+	registry: {
+		url: `https://registry.modelcontextprotocol.io/?q=${encodeURIComponent(registry.name)}`,
+		version: registry.version,
+		bundleUrl: desktopBundle.identifier,
+		openUpmUrl: `https://openupm.com/packages/${unityPackage.name}/`,
+	},
 	unityPackageGitUrl: `${repoUrl}.git?path=${repoDir}unity-plugin`,
 	// Releases are tagged v<version>; the server, the Unity package and unity-mcp-ui share the version.
 	unityPackageGitUrlPinned: `${repoUrl}.git?path=${repoDir}unity-plugin#v${manifest.version}`,

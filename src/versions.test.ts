@@ -60,7 +60,7 @@ test("the marketplace installs both plugins from this release's tag", () => {
 	);
 });
 
-// No manifest carries these: the install guides quote the Unity package's git URL at the release tag, and the showcase names the server it was made with.
+// The install guides quote exact package versions, and the showcase names the server it was made with.
 test("the install guides and the showcase name this release", () => {
 	const version = readJson("package.json").version as string;
 	const read = (file: string) => fs.readFileSync(path.join(packageRoot, file), "utf8");
@@ -72,4 +72,20 @@ test("the install guides and the showcase name this release", () => {
 	const named = [...read("showcase/README.md").matchAll(/Unity MCP (\d+\.\d+\.\d+) server/g)].map((match) => match[1]);
 	assert.ok(named.length > 0, "showcase/README.md no longer names the server version");
 	assert.deepEqual([...new Set(named)], [version], "showcase/README.md names another server version");
+});
+
+test("the install guides pair the published desktop bundle with its OpenUPM package", () => {
+	const registry = readJson("server.json");
+	const bundle = (registry.packages as { registryType: string; identifier: string }[]).find((pkg) => pkg.registryType === "mcpb");
+	assert.ok(bundle, "server.json must list the desktop bundle");
+	const registryUrl = `https://registry.modelcontextprotocol.io/?q=${encodeURIComponent(String(registry.name))}`;
+	const packageName = readJson("unity-plugin/package.json").name;
+	for (const file of ["README.md", "docs/install.md", "unity-plugin/README.md"]) {
+		const guide = fs.readFileSync(path.join(packageRoot, file), "utf8");
+		assert.ok(guide.includes(registryUrl), `${file} links to the wrong MCP Registry entry`);
+		assert.ok(guide.includes(`https://openupm.com/packages/${packageName}/`), `${file} needs the OpenUPM listing`);
+		const pins = [...guide.matchAll(/openupm(?:-cli)? add ([\w.-]+@[\d.]+)/g)].map((match) => match[1]);
+		assert.deepEqual([...new Set(pins)], [`${packageName}@${registry.version}`], `${file} needs the matching OpenUPM version`);
+		if (file !== "unity-plugin/README.md") assert.ok(guide.includes(bundle.identifier), `${file} needs the published MCPB download`);
+	}
 });

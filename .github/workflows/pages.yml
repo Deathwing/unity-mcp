@@ -17,6 +17,7 @@ on:
       - "CODE_OF_CONDUCT.md"
       - "SECURITY.md"
       - "package.json"
+      - "server.json"
       - "unity-plugin/package.json"
       - ".github/workflows/pages.yml"
   pull_request:
