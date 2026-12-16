@@ -6,6 +6,23 @@ import {mkdtemp,mkdir,writeFile} from "node:fs/promises";
 import {testTempDir} from "./test-temp.js";
 import {recommend} from "./agent-discovery.js";
 
+test("short intents rank only available tools and respect the disabled set", async () => {
+	const project=await mkdtemp(join(testTempDir,"recommend-intent-"));
+	const bridge={scopeProject:project,scopeReleasedHold:null,isConnected:true,
+		listTools:async()=>["manage_rendering","analyze_profiler","manage_profiler","run_command","manage_editor"]};
+	const profile=await recommend({task:"profil",guide:false},project,[],bridge,new Set(["unity_manage_profiler"]));
+	assert.equal(profile.results[0].name,"unity_analyze_profiler");
+	assert.ok(!profile.results.some(t=>t.name==="unity_manage_profiler"));
+	const command=await recommend({task:"execute code"},project,[],bridge,new Set());
+	assert.equal(command.results[0].name,"unity_run_command");
+	const older={...bridge,listTools:async()=>({tools:[
+		{name:"run_command",inputSchema:{properties:{action:{enum:["history"]}}}},
+		{name:"execute_code"},
+	]})};
+	const legacy=await recommend({task:"execute code"},project,[],older,new Set());
+	assert.equal(legacy.results[0].name,"unity_execute_code");
+});
+
 test("ranks relevant declared packages, excludes disabled tools and ignores a different Editor",async()=>{
 	const project=await mkdtemp(join(testTempDir,"recommend-"));
 	await mkdir(join(project,"Packages"));
@@ -53,4 +70,12 @@ test("live guidance uses Editor schemas and can omit the plan on compact request
 	assert.equal(guide.results[0].name,"unity_navigation");
 	const terse=await recommend({task:"bake a navmesh",guide:false},project,[],bridge,new Set());
 	assert.equal(terse.plan,undefined);
+});
+
+test("ranks gameplay profiler tools ahead of MCP latency for a frame budget",async()=>{
+	const project=await mkdtemp(join(testTempDir,"recommend-profiler-"));
+	const names=["manage_profiler","analyze_profiler","activity_history","record"];
+	const bridge={scopeProject:project,scopeReleasedHold:null,isConnected:true,listTools:async()=>names};
+	const result=await recommend({task:"record gameplay marker allocations and frame p95 budget"},project,[],bridge,new Set());
+	assert.deepEqual(new Set(result.results.slice(0,2).map(tool=>tool.name)),new Set(["unity_manage_profiler","unity_analyze_profiler"]));
 });

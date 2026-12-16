@@ -1259,7 +1259,9 @@ test("a Unity tool's details: tools/list points to them, unity_list_tools return
 		// The local tools' details travel the same way.
 		const status = (await list({ tools: ["unity_get_status"] })).tools[0].description ?? "";
 		assert.ok(status.includes("\n\n"), "unity_get_status: full description includes its details");
-		assert.ok((await client.listTools()).tools.find((t) => t.name === "unity_get_status")?.description?.endsWith('See unity_list_tools {"tools":["get_status"]}.'));
+		const shortStatus = (await client.listTools()).tools.find(t => t.name === "unity_get_status")?.description ?? "";
+		assert.ok(shortStatus.endsWith('unity_list_tools {"tools":["get_status"],"includeSchemas":true}.'));
+		assert.ok(shortStatus.length < status.length);
 	} finally {
 		await client.close();
 		core.dispose();
@@ -1324,12 +1326,11 @@ test("core profile: a hidden tool is found, looked up and called with what the t
 		assert.ok(!advertised.some((t) => t.name === "unity_manage_prefab"), "the client's list has no prefab tool");
 		const text = (name: string) => String(advertised.find((t) => t.name === name)?.description);
 
-		// unity_list_tools says that the client's list can be a subset, then the three steps.
-		assert.match(text("unity_list_tools"), /Your client's list can be a subset \(UNITY_MCP_PROFILE\) or stale: look here before deciding that a tool does not exist\./);
-		assert.match(text("unity_list_tools"), /\(1\) Find: \{query:.*one-line summary.*\(2\) Look up: \{tools:\[.*includeSchemas:true\}.*full descriptions and input schemas.*\(3\) Call: .*unity_call \{tool, params\} when your client does not list it/);
-		// The two other tools of every profile describe the same flow.
-		assert.match(text("unity_call"), /absent from your cached tool list.*unity_list_tools \{query:.*one-line summaries.*unity_list_tools \{tools:\[.*includeSchemas:true\}.*then call it here/);
-		assert.match(text("unity_manage_tools"), /Hidden tools stay callable via unity_call: .*unity_list_tools \{advertised:false\} \(one-line summaries\).*unity_list_tools \{tools:\[…\], includeSchemas:true\}/);
+		// The compact entry still explains discovery, exact schema lookup and invocation.
+		assert.match(text("unity_list_tools"), /visible and hidden tools.*\{query:.*matchingActions/);
+		assert.match(text("unity_list_tools"), /\{tools:\[.*includeSchemas:true\}.*hidden tools via unity_call/);
+		assert.match(text("unity_call"), /client hides.*unity_list_tools.*includeSchemas:true/);
+		assert.match(text("unity_manage_tools"), /Hidden tools.*unity_call.*UNITY_MCP_DISABLED_TOOLS/);
 		const catalog = (await client.listResources()).resources.find((r) => r.uri === "unity://server/tools");
 		assert.match(String(catalog?.description), /can still be invoked via unity_call.*one-line summary.*Full descriptions and input schemas: read unity:\/\/server\/tools\?schemas=true/);
 

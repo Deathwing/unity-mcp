@@ -237,6 +237,10 @@ function termScore(term: string, words: string[]): number {
 
 /** Contracts for common actions whose conditional requirements aren't expressible in their shared schema. */
 const contracts: Record<string, Record<string, Record<string, unknown>>> = {
+	unity_manage_scene: { get_hierarchy: {} },
+	unity_manage_profiler: { status: {} },
+	unity_analyze_profiler: { top_markers: {} },
+	unity_ui_interact: { find_elements: {} },
 	unity_change_review: {
 		start: {}, review: { checkpoint: "<checkpoint ID>" }, close: { checkpoint: "<checkpoint ID>" },
 		preview: { checkpoint: "<checkpoint ID>", paths: ["<changed file>"] },
@@ -342,11 +346,39 @@ const actionPhrases = new Map([
 	["unity_navigation.preview_link", ["one way link", "one way navmesh link"]],
 ]);
 
+// Exact, short discovery requests. A plain "profil" used to put rendering
+// profiles ahead of the actual profiler. Never synthesize absent tools or
+// actions, and leave compound searches such as "code coverage" untouched.
+const intents = new Map<string, readonly string[]>([
+	["hierarchy", ["unity_manage_scene.get_hierarchy", "unity_find_scene_objects"]],
+	["scene hierarchy", ["unity_manage_scene.get_hierarchy", "unity_find_scene_objects"]],
+	["ui", ["unity_ui_interact.find_elements", "unity_manage_ugui", "unity_manage_uitk"]],
+	["inspect", ["unity_get_object_data", "unity_reflect", "unity_find_scene_objects"]],
+	["inspect object", ["unity_get_object_data", "unity_reflect"]],
+	["execute", ["unity_run_command.run"]],
+	["execute code", ["unity_run_command.run"]],
+	["run code", ["unity_run_command.run"]],
+	["code", ["unity_run_command.run"]],
+	...["profil", "profile", "profiler", "profiling"].map(term =>
+		[term, ["unity_manage_profiler.status", "unity_analyze_profiler.top_markers"]] as const),
+]);
+
+export function discoveryIntent(terms: readonly string[], name: string) {
+	const options = intents.get(terms.join(" "));
+	const index = options?.findIndex(key => key.split(".")[0] === name) ?? -1;
+	if (!options || index < 0) return undefined;
+	return { rank: index, action: options[index].split(".")[1] };
+}
+
 function actionHelp(entry: CatalogEntry, action: string, schemas: boolean): ActionHelp {
 	const schema = entry.inputSchema as { properties?: Record<string, { description?: string }>; required?: string[] } | undefined;
 	const toolContracts = Object.hasOwn(contracts, entry.name) ? contracts[entry.name] : undefined;
 	const contract = toolContracts && Object.hasOwn(toolContracts, action) ? toolContracts[action] : undefined;
 	const callTemplate: Record<string, unknown> = { action, ...contract };
+	if (entry.name === "unity_run_command" && action === "run" && schema?.properties?.code) {
+		// codePath is a valid alternative, so this is an example, not a required field.
+		callTemplate.code = "return Application.isPlaying;";
+	}
 	const point = entry.name === "unity_ui_interact" && (action === "click" || action === "hit_test");
 	if (point && schema?.properties?.element) callTemplate.element = "<element selector>";
 	const parameterSchemas: Record<string, unknown> = {};
@@ -368,6 +400,12 @@ function evaluateSearch(entry: CatalogEntry, query: string, terms: string[]) {
 	const text = fullToolDescription(entry.description, entry.details) ?? "";
 	const body = searchWords(text);
 	const allActions = actionsOf(entry);
+	const intent = discoveryIntent(terms, entry.name);
+	if (intent && (!intent.action || allActions.includes(intent.action))) {
+		// Prefer a direct route over unrelated exact actions such as asset_pipeline.inspect.
+		const score = 240 - intent.rank;
+		return { score, actions: intent.action ? [{ action: intent.action, score, exact: false }] : [] };
+	}
 	const matches = allActions.map((action) => {
 		const words = searchWords(action);
 		const key = entry.name + "." + action;

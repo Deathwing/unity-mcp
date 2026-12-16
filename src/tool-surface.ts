@@ -19,6 +19,7 @@ import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { canonicalUnityToolName, isUnityToolDisabled, UNITY_TOOL_PREFIX } from "./disabled-tools.js";
 import { LOCAL_TOOL_TAGS, tagMatches } from "./tool-catalog.js";
 import { toolMetadataSignature } from "./tool-signature.js";
+import { coreDescription } from "./core-descriptions.js";
 
 type JsonObject = Record<string, unknown>;
 
@@ -196,10 +197,11 @@ export interface SurfaceTool {
 
 /** tools/list: drop UNITY_MCP_DISABLED_TOOLS entries first (denylist wins), then apply the profile. */
 export function advertisedTools(tools: readonly SurfaceTool[], profile: ToolProfile, disabled: ReadonlySet<string>): Tool[] {
+	const concise = profile.base.name === DEFAULT_PROFILE;
 	return tools
 		.filter((t) => !isUnityToolDisabled(t.tool.name, disabled))
 		.filter((t) => profile.isAdvertised(t.tool.name, t.tags))
-		.map((t) => t.tool);
+		.map((t) => concise ? coreDescription(t.tool) : t.tool);
 }
 
 export interface ToolSurfaceDeps {

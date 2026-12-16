@@ -2529,6 +2529,29 @@ async function withServerProcess(status: Promise<unknown>, build: RunningBuild |
 	return placed;
 }
 
+/** Keep all warnings and unknown fields. Only elide routine detail and exact duplicates. */
+export function compactStatus(result: unknown): unknown {
+	if (!isRecord(result) || result.bridgeConnected !== true || !result.connectedProject ||
+		result.projectMismatch || result.projectScopeProblem || result.workspaceRootConflict ||
+		result.compilationFailed || result.editorBlocked || result.userActionRequired ||
+		(isRecord(result.serverProcess) && result.serverProcess.restartNeeded)) return result;
+	const status: JsonObject = { ...result, compact: true };
+	for (const key of ["serverRoot", "unityPackagePath", "pluginCapabilities"]) delete status[key];
+	if (status.detectedProjectPath === status.connectedProject) delete status.detectedProjectPath;
+	if (isRecord(status.connectedEditor) && status.connectedEditor.project === status.connectedProject) {
+		const editor = { ...status.connectedEditor };
+		delete editor.project;
+		status.connectedEditor = editor;
+	}
+	if (isRecord(status.serverProcess) && status.serverProcess.runsFilesOnDisk === true) {
+		const process = { ...status.serverProcess };
+		delete process.sourceHash;
+		delete process.onDisk;
+		status.serverProcess = process;
+	}
+	return status;
+}
+
 /** The doctor's server-process check: does this process still run the code in its folder? */
 export function serverProcessCheck(report: ServerProcessReport, root: string): DoctorCheck {
 	if (!report.restartNeeded) {
@@ -4110,6 +4133,10 @@ export function createLocalToolRegistry(bridge: UnityBridge, options: LocalToolR
 				inputSchema: {
 					type: "object",
 					properties: {
+						compact: {
+							type: "boolean",
+							description: "Omit install paths, capabilities, duplicate routing data and matching build hashes on connected checks. Default false.",
+						},
 						projectPath: {
 							type: "string",
 							description: "Optional absolute or relative path to a Unity project to inspect (its package install and host configs). It does not change which editor the bridge talks to; when it is not the bridge's project, projectMismatch says so.",
@@ -4127,7 +4154,10 @@ export function createLocalToolRegistry(bridge: UnityBridge, options: LocalToolR
 					"A cwd / workspace-root / first-editor binding whose folder is gone or no longer a Unity project is dropped: scopeReleased {project, source, reason: project_missing | not_unity_project | editor_exited, detail, replacedBy?}, gone again once the binding is back on that same project. With nothing to replace it, no editor is used and every Unity call fails unsent with PROJECT_SCOPE_RELEASED (scopeHeld:true) until a cwd / workspace-root project binds again or UNITY_PROJECT_PATH is set; an unbound server never adopts an editor whose project is no Unity project folder here (refusedEditor). projectScopeProblem: an explicit UNITY_PROJECT_PATH that names no Unity project here, a bound folder that cannot be checked (kept), or the hold. " +
 					"serverProcess {pid, startedAt, version, sourceHash, runsFilesOnDisk, restartNeeded, onDisk {version, sourceHash, changedFiles}, replacedByPluginUpdate}: the code this MCP server process loaded at start against the files in its folder now (unityPackageVersion is read from disk at every call); restartNeeded:true (status says so too) means the host still runs the old code after an update: restart the MCP host. The CLI, which loads the files at every call, omits it. " +
 					"With projectPath, hosts[] has one entry per MCP host: host, label, scope (project | user), path of its config, exists, configured (an entry starts this server for this project), entryName, foreignEntry (the entry named unity-mcp starts another install), outdatedEntry, otherPluginVersion, parseError.",
-			handler: (args) => reportPlayerAlerts(withServerProcess(getStatus(args, bridge, surface?.describe, presenceProbe), runningBuild()), args.projectPath, options.awaitPlayerFirewallOnStatus),
+			handler: async (args) => {
+				const status = await reportPlayerAlerts(withServerProcess(getStatus(args, bridge, surface?.describe, presenceProbe), runningBuild()), args.projectPath, options.awaitPlayerFirewallOnStatus);
+				return args.compact === true ? compactStatus(status) : status;
+			},
 		},
 		{
 			tool: {

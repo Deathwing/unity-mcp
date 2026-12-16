@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Shortened descriptions for 11 tools in the default core profile. The full catalog and named schema lookups retain the complete reference.
+- Short searches such as `hierarchy`, `ui`, `execute code` and `profiler` now prioritize relevant tools in `unity_list_tools` and `unity_recommend`. Use `unity_get_status {compact:true}` for smaller connected checks.
+
+### Fixed
+
+- Frame-time and allocation requests now lead to a guided Unity Profiler comparison in `unity_recommend`. Explicit MCP latency requests still use call history.
+
 ## [1.6.3] — 2026-12-15
 
 ### Public release

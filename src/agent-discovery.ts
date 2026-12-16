@@ -4,7 +4,7 @@ import type { UnityBridge } from "./unity-bridge.js";
 import { z } from "zod";
 import { canonicalMemoryProject, readMemoryFile } from "./project-memory-index.js";
 import { canonicalUnityToolName, isUnityToolDisabled } from "./disabled-tools.js";
-import { tagsForLocalTool, summarizeToolDescription } from "./tool-catalog.js";
+import { discoveryIntent, tagsForLocalTool, summarizeToolDescription } from "./tool-catalog.js";
 import { toolSchema } from "./player-scenario.js";
 
 const input = z.strictObject({
@@ -45,6 +45,8 @@ const hints: Record<string,string> = {
 	trace_uitk:"ui toolkit uidocument panel hit blocker callback ancestor source",
 	game_view:"aspect ratio resolution simulator device rotate orientation restore",
 	record:"analyze recording motion freezes flicker compare frames",
+	manage_profiler:"record recording capture frame frames timing budget gameplay profiler marker allocation allocations stutter stuttering hitch hitches fps",
+	analyze_profiler:"profile profiling gameplay frame frames marker markers timing spikes allocation allocations gc p95 budget compare stutter stuttering hitch hitches fps",
 	activity_history:"recent calls slow errors blocked session history duration job response size budget latency p95",
 	workflow:"lease cooperate coordinate resume report evidence",
 	level_builder:"islands platform cave procedural road bridge build spline rail camera path",
@@ -99,7 +101,7 @@ export async function recommend(args:unknown, project:string, local:Tool[], brid
 	signal?.throwIfAborted();
 	const terms=[...new Set(words(task))];
 	const results=[];
-	for (const {name,source,description,tags} of entries.values()) {
+	for (const {name,source,description,tags,schema} of entries.values()) {
 		if (isUnityToolDisabled(name,disabled) || name==="unity_recommend") continue;
 		const bare=name.replace(/^unity_/,"");
 		const primary=words(bare), subject=words((hints[bare]??"")+" "+tags.join(" ")), text=words(description);
@@ -108,6 +110,12 @@ export async function recommend(args:unknown, project:string, local:Tool[], brid
 		for (const word of terms) {
 			const points=primary.includes(word)?6:subject.includes(word)?4:text.includes(word)?1:0;
 			if (points) {matched.push(word);score+=points;}
+		}
+		const intent=discoveryIntent(terms,name);
+		const actions=(schema as Tool["inputSchema"] | undefined)?.properties?.action as {enum?:unknown} | undefined;
+		if (intent && (!intent.action || !Array.isArray(actions?.enum) || actions.enum.includes(intent.action))) {
+			score=40-4*intent.rank;
+			for(const word of terms) if(!matched.includes(word)) matched.push(word);
 		}
 		if (!score)continue;
 		const dep=deps[bare];

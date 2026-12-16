@@ -53,7 +53,7 @@ const gen = (await import(new URL("../scripts/gen-readme-tools.ts", import.meta.
 // Seven new opt-in tools for multiplayer, exploration, context and art bring
 // the full catalog to about 344 KB. Keep the default and single-tool limits.
 const FULL_PROFILE_MAX_BYTES = 345_000;
-const CORE_PROFILE_MAX_BYTES = 51_500;
+const CORE_PROFILE_MAX_BYTES = 36_500;
 const LARGEST_TOOL_MAX_BYTES = 9_800;
 // Measured under the default core profile. Hidden entries carry advertised:false and the answer a hint.
 // The on-demand summary enumerates the expanded catalog in a single call.
@@ -78,6 +78,23 @@ test("tools/list under the core profile stays within its ceiling", async () => {
 	const listed = core.tools.map((tool) => tool.name);
 	for (const name of [...CORE_TOOLS, ...ALWAYS_ADVERTISED]) assert.ok(listed.includes(name), `${name} is in the measured core list`);
 	assert.equal(core.count, CORE_TOOLS.length + ALWAYS_ADVERTISED.size);
+});
+
+test("concise core preserves every constraint and annotation in the full contract", async () => {
+	const full = await size.measureToolList("full");
+	const core = await size.measureToolList("core");
+	const contract = (t: unknown) => JSON.parse(JSON.stringify(t, (key, value) =>
+		key === "description" && typeof value === "string" ? undefined : value));
+	for (const item of core.tools) {
+		const original = full.tools.find(other => other.name === item.name);
+		assert.ok(original, item.name);
+		assert.deepEqual(contract(item), contract(original), item.name);
+	}
+	const command = core.tools.find(t => t.name === "unity_run_command");
+	assert.ok(command && JSON.stringify(command).length < 3400);
+	assert.match(JSON.stringify(command), /continuationJobId/);
+	assert.match(JSON.stringify(command), /resultTruncated/);
+	assert.match(JSON.stringify(command), /unity_list_tools/);
 });
 
 test("the largest single tool stays within its ceiling", async () => {
