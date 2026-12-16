@@ -5,6 +5,17 @@ or a tool profile, or before a `unity_pipeline` / `pipeline:*` call.
 
 ## Listing and looking up tools
 
+For a quick target check, use `unity_get_status {compact:true}` and confirm
+`connectedProject` and `connectedEditor.pid`. Omit `compact` for install paths,
+capabilities and build hashes.
+
+The default core profile keeps short descriptions and the same parameter
+constraints. A host may match names only. If its search misses, ask
+`unity_list_tools {query:"hierarchy",compact:true,limit:2}` directly.
+Queries such as `ui`, `inspect`, `execute code` and `profiler` prioritize
+the corresponding live tools. Request the full schema for a selected tool
+when the action hints leave questions.
+
 Try `unity_list_tools {query:"build status",compact:true}`. Check each
 `matchingActions` entry for its owning tool, call template and parameters.
 Replace placeholders and check conditional requirements in the full description.

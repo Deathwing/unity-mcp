@@ -18,6 +18,15 @@ const steps = [
 	{ name:"verify", tool:"team", params:{ action:"check", actor }, expect:{ path:"snapshot.dirtyCount", equals:0 } },
 ];
 const workflow = "island.refresh";
+const baseline = "Profiling/before.json";
+const candidate = "Profiling/after.json";
+const profileWindow = (path:string, instruction:string): Step[] => [
+	call("manage_profiler",{action:"start",maxFrames:120,wait:true},instruction,true),
+	call("analyze_profiler",{action:"marker",name:"<marker name>"},"Check framesPresent, selfMs, totalMs and gcBytesPerFrame for the requested marker."),
+	call("analyze_profiler",{action:"gc"},"Inspect totalBytes, byCaller and sites for allocation sources in the same window."),
+	call("analyze_profiler",{action:"spikes",thresholdMs:16.67},"Read frameMs.p95 and framesAtOrAbove. The count includes frames equal to the threshold. Measure wall time separately."),
+	call("manage_profiler",{action:"save_comparison",path},"Save the window to a new project-relative JSON file before starting another recording.",true),
+];
 const recipes: Recipe[] = [
 	{ title:"Rebind a control", match:/\b(rebind|input actions?|inputactions|key bindings?|control bindings?)\b/, requires:["Input System 1.7+", "Close the target action editor. Substitute your path, map, binding ID and control."], steps:[
 		call("manage_input_actions",{ action:"query",path:asset },"Select the existing map and binding ID."),
@@ -50,10 +59,19 @@ const recipes: Recipe[] = [
 		call("workflow",{action:"run",workflow,steps,revision:1,token:"<claim token>",planHash:"<planHash>"},"Execute once. On WORKFLOW_PENDING call resume with the returned revision and identical plan.",true),
 		call("workflow",{action:"status",workflow},"Verify completed steps. Never resubmit an unconfirmed write."),
 	] },
-	{ title:"Measure MCP call cost", match:/\b(response size|response budget|tool latency|tool performance|token usage|slow tools?|slow calls?|p95)\b/, requires:["Use one MCP session and comparable tasks.","Packing changes the format of eligible large JSON tables."], steps:[
+	{ title:"Measure MCP call cost", match:/\b(response size|response budget|(?:mcp|tool|call) latency|tool performance|token usage|slow tools?|slow calls?|mcp call (?:cost|duration))\b|\bp95\b.*\b(?:mcp calls?|tool calls?)\b|\b(?:mcp calls?|tool calls?)\b.*\bp95\b/, requires:["Use one MCP session and comparable tasks.","Packing changes the format of eligible large JSON tables."], steps:[
 		call("activity_history",{action:"configure",budget:{maxMs:2000,maxBytes:8192,autoCompact:true}},"Choose limits, then exercise the workflow at least three times.",true),
 		call("activity_history",{action:"baseline"},"Repeat the workload after the change."),
 		call("activity_history",{action:"compare"},"Check p95 deltas, bytes saved and regression counts."),
+	] },
+	{ title:"Profile gameplay in Editor Play mode", match:/\b(profiler markers?|gameplay markers?|frame (?:time|timing|budget)s?|p95 frame|gc[ .]alloc(?:ation)?s?|cpu profil(?:e|er|ing)|profiler recordings?|profil(?:e|ing) gameplay|frame (?:hitch(?:es)?|spikes?|stutters?|drops?)|(?:game|gameplay|scene|frame rate|fps) (?:is )?(?:stutter(?:ing|s)?|hitch(?:ing|es)?|drops?)|profil(?:e|ing) (?:a )?(?:stutter|hitch|allocations?)|managed allocations?)\b/, requires:[
+		"Use the intended playing Editor. Warm up the same workload before each recording.",
+		"Starting a recording clears the existing Profiler history by default. Save any history you need first.",
+		"Replace the marker, frame budget, window length and snapshot paths. After each recording check session.framesRecorded and session.stopReason before comparing the windows.",
+	], steps:[
+		...profileWindow(baseline,"Record the baseline once gameplay has settled."),
+		...profileWindow(candidate,"Apply the intended change, repeat the same warmup and record the candidate workload."),
+		call("analyze_profiler",{action:"compare",baseline,candidate},"Check baselineFrames, candidateFrames, p95FrameMs.delta, markers, mismatchedSettings and unknownSettings."),
 	] },
 	{ title:"Assert rendered artwork", dependencies:["unity_player_command"], match:/\b(icon|icons|artwork|template matching|image matching|visual checkpoint|badge)\b/, requires:["Development player with capture support","Use a contrasting project PNG. Replace the example player identity and template path."], steps:[
 		findPlayer,

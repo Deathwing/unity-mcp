@@ -115,6 +115,8 @@ Claude Code users can add the optional UI mod with `/plugin install unity-mcp-ui
 
 Tools carry tags. `unity_list_tools` filters the live list by `tag` (a tag also matches its sub-tags, so `capture` includes `capture/visual`) or by `query`. To keep the client's tool list small, the server advertises a 25-tool core by default: status and diagnosis, the compile loop, scene and asset basics, and a camera capture. `UNITY_MCP_PROFILE=full` advertises every tool, and `unity_manage_tools` adds tags or tools during a session. Hidden tools stay callable through `unity_call`.
 
+The default core uses shorter descriptions with the same argument constraints. For a full reference, request a single schema with `unity_list_tools` and `{tools:["run_command"],includeSchemas:true}`. To find a tool by task, try `{query:"profiler",compact:true,limit:2}`. For a quick connection check, use `unity_get_status {compact:true}`.
+
 | Area | Tags | Examples |
 |---|---|---|
 | Setup and diagnostics | `setup`, `docs` | `unity_install_package`, `unity_open_project`, `unity_get_status`, `unity_doctor`, `unity_docs` |
@@ -138,7 +140,7 @@ Tools marked *Experimental* in the tool list are the newer ones. Their parameter
 <!-- unity-mcp-tools:start -->
 176 tools. Local tools are registered by the MCP server; workflows that invoke Unity still require a connected editor. Unity Editor tools appear once the editor is connected and are always reachable through `unity_call`. Filter the live list with `unity_list_tools` (`query`, `tag`, `compact`). Which tools your client's list advertises is set by `UNITY_MCP_PROFILE` (`core` by default, `full`, or tags/tool names) and `unity_manage_tools`; hidden tools stay callable.
 
-Advertised size: `core` (default) 25 tools, 48 KB (about 12,100 tokens); `full` 176 tools, 343 KB (about 85,800 tokens), estimating a token as 4 bytes.
+Advertised size: `core` (default) 25 tools, 35 KB (about 8,800 tokens); `full` 176 tools, 343 KB (about 85,900 tokens), estimating a token as 4 bytes.
 
 85 tools are marked *Experimental*. Their parameters and results may change in a minor release.
 
